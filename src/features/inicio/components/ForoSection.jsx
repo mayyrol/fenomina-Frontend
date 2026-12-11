@@ -4,13 +4,18 @@ import VisorArchivoModal from './VisorArchivoModal';
 import FormularioRecursoModal from './FormularioRecursoModal';
 import { foroMock } from '../data/inicioMockData.js';
 
-const ICONOS = { MessageSquare };
+
+const archivos = import.meta.glob('../../../assets/foro_ilustracion.{png,svg}', {
+  eager: true,
+  import: 'default',
+});
+const ilustracion = Object.values(archivos)[0];
 
 const FILTROS = [
-  { id: '7dias', label: 'Última 7 días' },
-  { id: '30dias', label: 'Último 30 días' },
+  { id: '7dias', label: 'Últimos 7 días' },
+  { id: '15dias', label: 'Últimos 15 días' },
   { id: '1mes', label: 'Hace 1 mes' },
-  { id: 'antiguo', label: 'Más antiguo' },
+  { id: 'antiguo', label: 'Más antiguos' },
 ];
 
 function filtrarPorRango(posts, filtro) {
@@ -20,14 +25,16 @@ function filtrarPorRango(posts, filtro) {
   return posts.filter((post) => {
     const dias = diasDesde(post.fechaPublicacion);
     if (filtro === '7dias') return dias <= 7;
-    if (filtro === '30dias') return dias <= 30;
-    if (filtro === '1mes') return dias > 30 && dias <= 60;
-    return dias > 60; // antiguo
+    if (filtro === '15dias') return dias <= 15;
+    if (filtro === '1mes') return dias > 15 && dias <= 30;
+    return dias > 30;
   });
 }
 
 function formatearFecha(fechaISO) {
-  return new Date(fechaISO).toLocaleDateString('es-CO', { day: '2-digit', month: 'long', year: 'numeric' });
+  const fecha = new Date(fechaISO);
+  const mes = fecha.toLocaleDateString('es-CO', { month: 'long' });
+  return `${mes} ${fecha.getDate()}, ${fecha.getFullYear()}`;
 }
 
 export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
@@ -60,104 +67,138 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
     setFormularioAbierto(false);
   };
 
-  return (
-    <div style={styles.seccion}>
-      <span style={styles.pill}>FORO FEN</span>
+    return (
+      <div style={styles.seccion}>
+        <svg viewBox="0 0 1000 200" preserveAspectRatio="none" style={styles.ondas} aria-hidden="true">
+          <path d="M0 0 H300 C260 60 180 40 140 110 C100 170 40 150 0 190 Z" fill="#fff" opacity="0.45" />
+          <path d="M1000 0 H700 C740 60 820 40 860 110 C900 170 960 150 1000 190 Z" fill="#fff" opacity="0.45" />
+        </svg>
 
-      <div style={styles.encabezado}>
-        <p style={styles.titulo}>Échales un vistazo a las publicaciones más recientes de Foro FEN</p>
-        {puedeEditar && (
-          <button style={styles.btnAgregar} onClick={() => setFormularioAbierto(true)} aria-label="Nueva publicación">
-            <Plus size={18} color="#fff" />
-          </button>
-        )}
-      </div>
+        <div style={styles.interior}>
+          <span style={styles.pill}>FORO FEN</span>
+          <h2 style={styles.titulo}>
+            Échales un vistazo a las publicaciones<br />más recientes de Foro FEN
+          </h2>
 
-      <div style={styles.tabs}>
-        {FILTROS.map((f) => (
-          <button
-            key={f.id}
-            style={{ ...styles.tab, ...(filtro === f.id ? styles.tabActivo : {}) }}
-            onClick={() => setFiltro(f.id)}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
+          <div style={styles.tabs}>
+            {puedeEditar && (
+              <button style={styles.btnAgregar} onClick={() => setFormularioAbierto(true)} aria-label="Nueva publicación">
+                <Plus size={20} color="#0F5A1F" />
+              </button>
+            )}
+            {FILTROS.map((f) => (
+              <button
+                key={f.id}
+                style={{ ...styles.tab, ...(filtro === f.id ? styles.tabActivo : {}) }}
+                onClick={() => setFiltro(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
 
-      <div style={styles.grid}>
-        {postsFiltrados.length === 0 && (
-          <p style={styles.sinResultados}>No hay publicaciones en este rango de fechas.</p>
-        )}
-        {postsFiltrados.map((post) => {
-          const Icono = ICONOS[post.icono] || MessageSquare;
-          return (
-            <div
-              key={post.id}
-              style={{ ...styles.card, cursor: puedeVer ? 'pointer' : 'default' }}
-              onClick={() => abrirVisor(post)}
-            >
-              <p style={styles.cardFecha}>PUBLICADO · {formatearFecha(post.fechaPublicacion)}</p>
-              <Icono size={36} color="#0B662A" />
-              <p style={styles.cardTitulo}>{post.titulo}</p>
-              <p style={styles.cardDesc}>{post.descripcion}</p>
+          <div style={styles.zonaTarjetas}>
+            <svg viewBox="0 0 520 520" style={styles.circulo} aria-hidden="true">
+              <circle cx="260" cy="260" r="259" fill="#E4F6E8" stroke="#17200F" strokeWidth="1.2" strokeDasharray="2 5" />
+            </svg>
+
+            <div style={styles.grid}>
+              {postsFiltrados.length === 0 && (
+                <p style={styles.sinResultados}>No hay publicaciones en este rango de fechas.</p>
+              )}
+              {postsFiltrados.map((post) => (
+                <div
+                  key={post.id}
+                  style={{ ...styles.card, cursor: puedeVer ? 'pointer' : 'default' }}
+                  onClick={() => abrirVisor(post)}
+                >
+                  <p style={styles.cardFecha}>
+                    <span>PUBLICADO</span>
+                    <span>•</span>
+                    <span>{formatearFecha(post.fechaPublicacion)}</span>
+                  </p>
+                  <div style={styles.cardImagen}>
+                    {ilustracion
+                      ? <img src={ilustracion} alt="" style={styles.imagen} />
+                      : <MessageSquare size={64} color="#2E9E4F" strokeWidth={1.4} />}
+                  </div>
+                  <p style={styles.cardTitulo}>{post.titulo}</p>
+                  <p style={styles.cardDesc}>{post.descripcion}</p>
+                </div>
+              ))}
             </div>
-          );
-        })}
+          </div>
+        </div>
+
+        <VisorArchivoModal
+          visible={!!postEnVisor}
+          onClose={() => setPostEnVisor(null)}
+          titulo={postEnVisor?.titulo}
+          descripcion={postEnVisor?.descripcion}
+          fecha={postEnVisor ? formatearFecha(postEnVisor.fechaPublicacion) : null}
+          archivoUrl={postEnVisor?.archivoUrl}
+          archivoNombre={postEnVisor?.archivoNombre}
+        />
+
+        <FormularioRecursoModal
+          visible={formularioAbierto}
+          onClose={() => setFormularioAbierto(false)}
+          onGuardar={guardar}
+          tituloModal="Nueva publicación de Foro FEN"
+          valoresIniciales={{ titulo: '', descripcion: '', archivoNombre: null }}
+        />
       </div>
+    );
+  }
 
-      <VisorArchivoModal
-        visible={!!postEnVisor}
-        onClose={() => setPostEnVisor(null)}
-        titulo={postEnVisor?.titulo}
-        descripcion={postEnVisor?.descripcion}
-        fecha={postEnVisor ? formatearFecha(postEnVisor.fechaPublicacion) : null}
-        archivoUrl={postEnVisor?.archivoUrl}
-        archivoNombre={postEnVisor?.archivoNombre}
-      />
-
-      <FormularioRecursoModal
-        visible={formularioAbierto}
-        onClose={() => setFormularioAbierto(false)}
-        onGuardar={guardar}
-        tituloModal="Nueva publicación de Foro FEN"
-        valoresIniciales={{ titulo: '', descripcion: '', archivoNombre: null }}
-      />
-    </div>
-  );
-}
-
-const styles = {
-  seccion: {
-    position: 'relative', backgroundColor: 'rgba(11,102,42,0.07)', borderRadius: '24px',
-    padding: '40px 40px 28px',
-  },
-  pill: {
-    position: 'absolute', top: '-14px', left: '50%', transform: 'translateX(-50%)',
-    backgroundColor: '#034123', color: '#fff', fontSize: '11px', fontWeight: '800',
-    padding: '6px 18px', borderRadius: '999px', letterSpacing: '0.5px',
-  },
-  encabezado: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px', marginBottom: '20px', marginTop: '10px' },
-  titulo: { fontSize: '18px', color: '#1a3a28', textAlign: 'center', maxWidth: '560px', margin: 0 },
-  btnAgregar: {
-    width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#0B662A', border: 'none',
-    display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0,
-  },
-  tabs: { display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '24px' },
-  tab: {
-    border: '1px solid rgba(3,65,35,0.2)', backgroundColor: '#fff', borderRadius: '999px', padding: '8px 16px',
-    fontSize: '12px', fontWeight: '700', color: '#2a4a36', cursor: 'pointer', fontFamily: 'Nunito, sans-serif',
-  },
-  tabActivo: { backgroundColor: '#034123', color: '#fff', borderColor: '#034123' },
-  grid: {
-    display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', maxHeight: '560px', overflowY: 'auto', paddingRight: '6px',
-  },
-  sinResultados: { gridColumn: '1 / -1', textAlign: 'center', color: '#6a8a78', fontSize: '13px' },
-  card: {
-    backgroundColor: '#fff', borderRadius: '14px', padding: '18px', display: 'flex', flexDirection: 'column',
-    gap: '8px', boxShadow: '0 4px 16px rgba(3,65,35,0.08)',
-  },
-  cardFecha: { fontSize: '10px', fontWeight: '800', color: '#0B662A', letterSpacing: '0.5px', margin: 0, textTransform: 'uppercase' },
-  cardTitulo: { fontSize: '14px', fontWeight: '800', color: '#034123', margin: 0, lineHeight: 1.4 },
-  cardDesc: { fontSize: '12px', color: '#6a8a78', margin: 0, lineHeight: 1.5 },
-};
+  const styles = {
+    seccion: {
+      position: 'relative', overflow: 'hidden', borderRadius: '16px', padding: '28px 24px 56px',
+      background: 'linear-gradient(180deg, #DDF5E3 0%, #F1FAF3 30%, #F1FAF3 88%, #DDF8E1 100%)',
+      fontFamily: "'Hind', sans-serif",
+    },
+    ondas: { position: 'absolute', top: 0, left: 0, width: '100%', height: '260px', pointerEvents: 'none' },
+    interior: {
+      position: 'relative', maxWidth: '780px', margin: '0 auto',
+      display: 'flex', flexDirection: 'column', alignItems: 'center',
+    },
+    pill: {
+      backgroundColor: '#0F6B2B', color: '#fff', fontSize: '11px', letterSpacing: '0.8px',
+      padding: '4px 20px', borderRadius: '999px', marginBottom: '20px',
+    },
+    titulo: { textAlign: 'center', fontSize: '34px', fontWeight: 300, lineHeight: 1.15, color: '#17200F', margin: '0 0 28px' },
+    tabs: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '18px', flexWrap: 'wrap', marginBottom: '28px' },
+    btnAgregar: {
+      width: '36px', height: '36px', borderRadius: '8px', backgroundColor: '#96CCA8', border: 'none',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+    },
+    tab: {
+      border: 'none', backgroundColor: '#fff', borderRadius: '6px', padding: '8px 18px', fontSize: '13px',
+      color: '#17200F', cursor: 'pointer', fontFamily: "'Hind', sans-serif",
+      boxShadow: '0 2px 8px rgba(23,32,15,0.07)',
+    },
+    tabActivo: { backgroundColor: '#0F6B2B', color: '#fff' },
+    zonaTarjetas: { position: 'relative', width: '100%' },
+    circulo: { position: 'absolute', left: '-260px', top: '30%', width: '520px', height: '520px', pointerEvents: 'none' },
+    grid: {
+      position: 'relative', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px',
+      maxHeight: '960px', overflowY: 'auto', padding: '4px 20px 12px 4px',
+      scrollbarWidth: 'thin', scrollbarColor: '#137A33 transparent',
+    },
+    sinResultados: { gridColumn: '1 / -1', textAlign: 'center', color: '#5F5B6E', fontSize: '15px', padding: '32px 0' },
+    card: {
+      backgroundColor: '#fff', borderRadius: '8px', padding: '18px 16px',
+      boxShadow: '0 6px 18px rgba(23,32,15,0.08)', display: 'flex', flexDirection: 'column',
+    },
+    cardFecha: {
+      display: 'flex', gap: '10px', margin: '0 0 14px', fontSize: '11px', fontWeight: 700,
+      letterSpacing: '0.5px', textTransform: 'uppercase', color: '#17200F',
+    },
+    cardImagen: {
+      height: '170px', backgroundColor: '#F6F8F7', borderRadius: '4px', marginBottom: '16px',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+    },
+    imagen: { maxHeight: '140px', maxWidth: '80%', objectFit: 'contain' },
+    cardTitulo: { fontSize: '17px', fontWeight: 600, color: '#17200F', lineHeight: 1.35, margin: '0 0 10px' },
+    cardDesc: { fontSize: '13.5px', color: '#5F5B6E', lineHeight: 1.45, margin: 0 },
+  };

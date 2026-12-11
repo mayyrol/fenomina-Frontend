@@ -77,7 +77,7 @@ export default function InicioPage() {
 
 const styles = {
   pageBackground: {
-    backgroundColor: '#F2FAF5',
+    backgroundColor: '#F8F9FD',
     minHeight: '100vh',
     width: '100%',
   },

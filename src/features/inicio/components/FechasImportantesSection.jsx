@@ -1,11 +1,26 @@
 import { useState } from 'react';
-import { Landmark, FileText, Plus } from 'lucide-react';
+import { Globe, Monitor, CodeXml, FileText, Plus } from 'lucide-react';
 import CarruselCards from './CarruselCards';
 import VisorArchivoModal from './VisorArchivoModal';
 import FormularioRecursoModal from './FormularioRecursoModal';
 import { fechasImportantesMock } from '../data/inicioMockData.js';
 
-const ICONOS = { Landmark, FileText };
+const COLORES_ICONO = { DIAN: '#FFDFD3', PILA: '#FFEFD6' };
+
+function IconoFecha({ tipo }) {
+  return (
+    <div style={{ ...styles.iconoCaja, backgroundColor: COLORES_ICONO[tipo] || '#DDEFE3' }}>
+      {tipo === 'DIAN' && <Globe size={22} strokeWidth={1.4} />}
+      {tipo === 'PILA' && (
+        <>
+          <Monitor size={24} strokeWidth={1.4} />
+          <CodeXml size={10} strokeWidth={1.8} style={styles.iconoCodigo} />
+        </>
+      )}
+      {tipo !== 'DIAN' && tipo !== 'PILA' && <FileText size={22} strokeWidth={1.4} />}
+    </div>
+  );
+}
 
 export default function FechasImportantesSection({ puedeEditar, puedeVer, onAccion }) {
   const [items, setItems] = useState(fechasImportantesMock);
@@ -62,118 +77,130 @@ export default function FechasImportantesSection({ puedeEditar, puedeVer, onAcci
 
   const cardsConAgregar = puedeEditar ? [...items, { id: 'agregar', tipo: 'agregar' }] : items;
 
-  return (
-    <div style={styles.seccion}>
-      <div style={styles.circuloDecorativo1} />
-      <div style={styles.circuloDecorativo2} />
+    return (
+      <div style={styles.contorno}>
+        <div style={styles.seccion}>
+          <div style={styles.interior}>
+            <svg style={styles.circuloPunteado} viewBox="0 0 366 366" aria-hidden="true">
+              <circle cx="183" cy="183" r="182" fill="none" stroke="#9AA59E" strokeWidth="1.2" strokeDasharray="2 5" />
+            </svg>
 
-      <div style={styles.encabezado}>
-        <p style={styles.tituloSeccion}>
-          Consulta <strong>Fechas</strong> Importantes
-        </p>
-      </div>
+            <h2 style={styles.titulo}>
+              Consulta<br />
+              <strong style={styles.negrita}>Fechas</strong>{' '}
+              <span style={styles.resaltado}>
+                Importante
+                <span style={styles.barraResaltado} />
+              </span>s
+            </h2>
 
-      <CarruselCards
-        items={cardsConAgregar}
-        visibleCount={3}
-        arrowsPosition="below"
-        renderCard={(item) => {
-          if (item.tipo === 'agregar') {
-            return (
-              <button key={item.id} style={styles.cardAgregar} onClick={abrirCrear}>
-                <div style={styles.iconoAgregarCirculo}><Plus size={22} color="#0B662A" /></div>
-                <p style={styles.cardAgregarTitulo}>SUBIR NUEVA FECHA</p>
-                <p style={styles.cardAgregarDesc}>
-                  Carga el asunto y el archivo que deseas agregar en este espacio.
-                </p>
-              </button>
-            );
+            <CarruselCards
+              items={cardsConAgregar}
+              visibleCount={3}
+              arrowsPosition="left"
+              renderCard={(item) => {
+                if (item.tipo === 'agregar') {
+                  return (
+                    <div key={item.id} style={styles.columna}>
+                      <button style={{ ...styles.card, ...styles.cardAgregar }} onClick={abrirCrear}>
+                        <div style={{ ...styles.iconoCaja, backgroundColor: '#96CCA8', color: '#0B4A22' }}>
+                          <Plus size={20} strokeWidth={1.8} />
+                        </div>
+                        <p style={{ ...styles.cardTitulo, color: '#14602C' }}>SUBIR NUEVA FECHA</p>
+                        <p style={styles.cardDesc}>
+                          Carga el asunto y el archivo que deseas agregar en este espacio.
+                        </p>
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={item.id} style={styles.columna}>
+                    <div
+                      style={{ ...styles.card, cursor: puedeVer ? 'pointer' : 'default' }}
+                      onClick={() => abrirVisor(item)}
+                    >
+                      <IconoFecha tipo={item.tipo} />
+                      <p style={styles.cardTitulo}>{item.titulo}</p>
+                      <p style={styles.cardDesc}>{item.descripcion}</p>
+                    </div>
+                    {puedeEditar && (
+                      <button style={styles.btnEditar} onClick={(e) => abrirEditar(item, e)}>
+                        Editar información
+                      </button>
+                    )}
+                  </div>
+                );
+              }}
+            />
+          </div>
+        </div>
+
+        <VisorArchivoModal
+          visible={!!itemEnVisor}
+          onClose={() => setItemEnVisor(null)}
+          titulo={itemEnVisor?.titulo}
+          descripcion={itemEnVisor?.descripcion}
+          fecha={itemEnVisor?.fechaActualizacion ? new Date(itemEnVisor.fechaActualizacion).toLocaleDateString('es-CO') : null}
+          archivoUrl={itemEnVisor?.archivoUrl}
+          archivoNombre={itemEnVisor?.archivoNombre}
+        />
+
+        <FormularioRecursoModal
+          visible={!!formulario}
+          onClose={() => setFormulario(null)}
+          onGuardar={guardar}
+          tituloModal={formulario?.modo === 'editar' ? 'Editar fecha importante' : 'Subir nueva fecha'}
+          valoresIniciales={
+            formulario?.modo === 'editar'
+              ? { titulo: formulario.item.titulo, descripcion: formulario.item.descripcion, archivoNombre: formulario.item.archivoNombre }
+              : { titulo: '', descripcion: '', archivoNombre: null }
           }
+        />
+      </div>
+    );
+  }
 
-          const Icono = ICONOS[item.icono] || FileText;
-
-          return (
-            <div
-              key={item.id}
-              style={{ ...styles.card, cursor: puedeVer ? 'pointer' : 'default' }}
-              onClick={() => abrirVisor(item)}
-            >
-              <div>
-                <p style={styles.cardTitulo}>{item.titulo}</p>
-                <p style={styles.cardDesc}>{item.descripcion}</p>
-              </div>
-              <Icono size={56} color="#0B662A" style={styles.cardIcono} />
-              {puedeEditar && (
-                <button style={styles.btnEditar} onClick={(e) => abrirEditar(item, e)}>
-                  Editar información
-                </button>
-              )}
-            </div>
-          );
-        }}
-      />
-
-      <VisorArchivoModal
-        visible={!!itemEnVisor}
-        onClose={() => setItemEnVisor(null)}
-        titulo={itemEnVisor?.titulo}
-        descripcion={itemEnVisor?.descripcion}
-        fecha={itemEnVisor?.fechaActualizacion ? new Date(itemEnVisor.fechaActualizacion).toLocaleDateString('es-CO') : null}
-        archivoUrl={itemEnVisor?.archivoUrl}
-        archivoNombre={itemEnVisor?.archivoNombre}
-      />
-
-      <FormularioRecursoModal
-        visible={!!formulario}
-        onClose={() => setFormulario(null)}
-        onGuardar={guardar}
-        tituloModal={formulario?.modo === 'editar' ? 'Editar fecha importante' : 'Subir nueva fecha'}
-        valoresIniciales={
-          formulario?.modo === 'editar'
-            ? { titulo: formulario.item.titulo, descripcion: formulario.item.descripcion, archivoNombre: formulario.item.archivoNombre }
-            : { titulo: '', descripcion: '', archivoNombre: null }
-        }
-      />
-    </div>
-  );
-}
-
-const styles = {
-  seccion: {
-    position: 'relative', backgroundColor: 'rgba(11,102,42,0.08)', borderRadius: '24px',
-    padding: '36px 40px', overflow: 'hidden',
+  const styles = {
+    contorno: { overflowX: 'clip', fontFamily: "'Hind', sans-serif" },
+    seccion: { backgroundColor: '#E2F2E9', borderTopRightRadius: '280px', marginRight: '6%' },
+    interior: { position: 'relative', width: 'max-content', margin: '0 auto', padding: '66px 24px 20px' },
+    circuloPunteado: {
+    position: 'absolute', left: '641px', top: '125px', width: '400px', height: '400px',
+    pointerEvents: 'none',
   },
-  circuloDecorativo1: {
-    position: 'absolute', top: '-40px', left: '-40px', width: '160px', height: '160px',
-    borderRadius: '50%', border: '2px dashed rgba(11,102,42,0.25)',
-  },
-  circuloDecorativo2: {
-    position: 'absolute', bottom: '-60px', right: '-20px', width: '220px', height: '220px',
-    borderRadius: '50%', border: '2px dashed rgba(11,102,42,0.2)',
-  },
-  encabezado: { position: 'relative', textAlign: 'center', marginBottom: '28px' },
-  tituloSeccion: { fontSize: '22px', color: '#1a3a28', margin: 0 },
+    titulo: {
+      position: 'relative', textAlign: 'center', fontSize: '36px', fontWeight: 300,
+      lineHeight: 1.05, color: '#17200F', margin: '0 0 64px',
+    },
+    negrita: { fontWeight: 700 },
+    resaltado: { position: 'relative', display: 'inline-block', zIndex: 0 },
+    barraResaltado: {
+      position: 'absolute', left: 0, right: 0, bottom: '0.05em', height: '0.2em',
+      backgroundColor: '#FFF9AA', zIndex: -1,
+    },
+    columna: { position: 'relative', zIndex: 1, width: '245px', display: 'flex', flexDirection: 'column' },
   card: {
-    position: 'relative', flex: 1, backgroundColor: '#fff', borderRadius: '16px', padding: '22px',
-    display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px',
-    boxShadow: '0 6px 20px rgba(3,65,35,0.1)', minHeight: '190px',
+    backgroundColor: '#fff', borderRadius: '10px', padding: '16px', height: '235px',
+    border: '1px solid transparent', boxShadow: '0 4px 14px rgba(23,32,15,0.07)',
+    display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left',
+    overflow: 'hidden', fontFamily: "'Hind', sans-serif",
   },
-  cardTitulo: { fontSize: '13px', fontWeight: '800', color: '#034123', textTransform: 'uppercase', margin: 0 },
-  cardDesc: { fontSize: '12px', color: '#6a8a78', lineHeight: 1.5, marginTop: '6px' },
-  cardIcono: { alignSelf: 'flex-end', opacity: 0.85 },
+    cardAgregar: { border: '1px solid #14602C', boxShadow: 'none', cursor: 'pointer', width: '100%' },
+    iconoCaja: {
+    position: 'relative', width: '42px', height: '40px', borderRadius: '8px', color: '#3B3350',
+    display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+  },
+    iconoCodigo: { position: 'absolute', top: '13px' },
+  cardTitulo: {
+    fontSize: '14px', fontWeight: 700, letterSpacing: '0.6px', textTransform: 'uppercase',
+    color: '#2E1A3B', margin: '12px 0 6px',
+  },
+  cardDesc: { fontSize: '14px', fontWeight: 400, color: '#4F4B5E', lineHeight: 1.4, margin: 0 },
   btnEditar: {
-    backgroundColor: '#034123', color: '#fff', border: 'none', borderRadius: '8px', padding: '10px 0',
-    fontSize: '13px', fontWeight: '700', fontFamily: 'Nunito, sans-serif', cursor: 'pointer',
+    margin: '14px 5px 0', height: '34px', border: 'none', borderRadius: '6px', cursor: 'pointer',
+    background: 'linear-gradient(90deg, #0F5A1F 0%, #22B04A 100%)', color: '#fff',
+    fontSize: '13.5px', fontFamily: "'Hind', sans-serif",
   },
-  cardAgregar: {
-    flex: 1, backgroundColor: '#fff', borderRadius: '16px', padding: '22px', border: '1.5px dashed rgba(11,102,42,0.35)',
-    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '10px',
-    cursor: 'pointer', minHeight: '190px', textAlign: 'center',
-  },
-  iconoAgregarCirculo: {
-    width: '44px', height: '44px', borderRadius: '50%', backgroundColor: 'rgba(11,102,42,0.12)',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-  },
-  cardAgregarTitulo: { fontSize: '13px', fontWeight: '800', color: '#034123', margin: 0 },
-  cardAgregarDesc: { fontSize: '12px', color: '#6a8a78', margin: 0, lineHeight: 1.4 },
-};
+  };
