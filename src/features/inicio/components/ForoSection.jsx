@@ -1,9 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { foroService, mensajeError } from '../../../services/inicioService';
 import { MessageSquare, Plus } from 'lucide-react';
 import VisorArchivoModal from './VisorArchivoModal';
 import FormularioRecursoModal from './FormularioRecursoModal';
-import { foroMock } from '../data/inicioMockData.js';
-
 
 const archivos = import.meta.glob('../../../assets/foro_ilustracion.{png,svg}', {
   eager: true,
@@ -18,19 +17,6 @@ const FILTROS = [
   { id: 'antiguo', label: 'Más antiguos' },
 ];
 
-function filtrarPorRango(posts, filtro) {
-  const ahora = Date.now();
-  const diasDesde = (fecha) => (ahora - new Date(fecha).getTime()) / (1000 * 60 * 60 * 24);
-
-  return posts.filter((post) => {
-    const dias = diasDesde(post.fechaPublicacion);
-    if (filtro === '7dias') return dias <= 7;
-    if (filtro === '15dias') return dias <= 15;
-    if (filtro === '1mes') return dias > 15 && dias <= 30;
-    return dias > 30;
-  });
-}
-
 function formatearFecha(fechaISO) {
   const fecha = new Date(fechaISO);
   const mes = fecha.toLocaleDateString('es-CO', { month: 'long' });
@@ -38,33 +24,58 @@ function formatearFecha(fechaISO) {
 }
 
 export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
-  const [posts, setPosts] = useState(foroMock);
+  const [posts, setPosts] = useState([]);
   const [filtro, setFiltro] = useState('7dias');
+  const [pagina, setPagina] = useState(0);
+  const [totalPaginas, setTotalPaginas] = useState(0);
+  const [recarga, setRecarga] = useState(0);
+  const [cargando, setCargando] = useState(true);
   const [postEnVisor, setPostEnVisor] = useState(null);
   const [formularioAbierto, setFormularioAbierto] = useState(false);
 
-  const postsFiltrados = filtrarPorRango(posts, filtro);
+  useEffect(() => {
+    let cancelado = false;
+    setCargando(true);
 
-  const abrirVisor = (post) => {
-    if (!puedeVer) return;
-    setPostEnVisor(post);
+    foroService.listar(filtro, pagina)
+      .then(({ data }) => {
+        if (cancelado) return;
+        setPosts((prev) => (pagina === 0 ? data.content : [...prev, ...data.content]));
+        setTotalPaginas(data.totalPages ?? data.page?.totalPages ?? 0);
+      })
+      .catch((error) => {
+        if (!cancelado) onAccion('error', mensajeError(error, 'No se pudieron cargar las publicaciones.'));
+      })
+      .finally(() => {
+        if (!cancelado) setCargando(false);
+      });
+
+    return () => { cancelado = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtro, pagina, recarga]);
+
+  const cambiarFiltro = (id) => {
+    if (id === filtro) return;
+    setPosts([]);
+    setPagina(0);
+    setFiltro(id);
   };
 
-  const guardar = ({ titulo, descripcion, archivo }) => {
-    setPosts((prev) => [
-      {
-        id: Date.now(),
-        titulo,
-        descripcion,
-        icono: 'MessageSquare',
-        archivoUrl: archivo ? URL.createObjectURL(archivo) : null,
-        archivoNombre: archivo ? archivo.name : null,
-        fechaPublicacion: new Date().toISOString(),
-      },
-      ...prev,
-    ]);
-    onAccion('exito', 'Publicación creada (simulado, pendiente de integración con backend).');
-    setFormularioAbierto(false);
+  const abrirVisor = (post) => {
+    if (puedeVer) setPostEnVisor(post);
+  };
+
+  const guardar = async (datos) => {
+    try {
+      await foroService.crear(datos);
+      setFormularioAbierto(false);
+      setFiltro('7dias');
+      setPagina(0);
+      setRecarga((n) => n + 1);
+      onAccion('exito', 'Publicación creada.');
+    } catch (error) {
+      onAccion('error', mensajeError(error, 'No se pudo publicar.'));
+    }
   };
 
     return (
@@ -90,7 +101,7 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
               <button
                 key={f.id}
                 style={{ ...styles.tab, ...(filtro === f.id ? styles.tabActivo : {}) }}
-                onClick={() => setFiltro(f.id)}
+                onClick={() => cambiarFiltro(f.id)}
               >
                 {f.label}
               </button>
@@ -103,10 +114,12 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
             </svg>
 
             <div style={styles.grid}>
-              {postsFiltrados.length === 0 && (
-                <p style={styles.sinResultados}>No hay publicaciones en este rango de fechas.</p>
+              {posts.length === 0 && (
+                <p style={styles.sinResultados}>
+                  {cargando ? 'Cargando...' : 'No hay publicaciones en este rango de fechas.'}
+                </p>
               )}
-              {postsFiltrados.map((post) => (
+              {posts.map((post) => (
                 <div
                   key={post.id}
                   style={{ ...styles.card, cursor: puedeVer ? 'pointer' : 'default' }}
@@ -126,6 +139,15 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
                   <p style={styles.cardDesc}>{post.descripcion}</p>
                 </div>
               ))}
+              {pagina + 1 < totalPaginas && (
+                <button
+                  style={{ ...styles.tab, gridColumn: '1 / -1', justifySelf: 'center' }}
+                  onClick={() => setPagina(pagina + 1)}
+                  disabled={cargando}
+                >
+                  Ver más
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -142,6 +164,7 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
 
         <FormularioRecursoModal
           visible={formularioAbierto}
+          maxTitulo={200}
           onClose={() => setFormularioAbierto(false)}
           onGuardar={guardar}
           tituloModal="Nueva publicación de Foro FEN"

@@ -3,7 +3,8 @@ import { Globe, Monitor, CodeXml, FileText, Plus } from 'lucide-react';
 import CarruselCards from './CarruselCards';
 import VisorArchivoModal from './VisorArchivoModal';
 import FormularioRecursoModal from './FormularioRecursoModal';
-import { fechasImportantesMock } from '../data/inicioMockData.js';
+import { useRecursos } from '../hooks/useRecursos';
+import { fechasService } from '../../../services/inicioService';
 
 const COLORES_ICONO = { DIAN: '#FFDFD3', PILA: '#FFEFD6' };
 
@@ -23,60 +24,24 @@ function IconoFecha({ tipo }) {
 }
 
 export default function FechasImportantesSection({ puedeEditar, puedeVer, onAccion }) {
-  const [items, setItems] = useState(fechasImportantesMock);
+  const { items, guardar: guardarRecurso } = useRecursos(fechasService, onAccion);
   const [itemEnVisor, setItemEnVisor] = useState(null);
   const [formulario, setFormulario] = useState(null); // { modo: 'crear' | 'editar', item? }
 
   const abrirVisor = (item) => {
-    if (!puedeVer) return;
-    setItemEnVisor(item);
+    if (puedeVer) setItemEnVisor(item);
   };
-
   const abrirEditar = (item, e) => {
     e.stopPropagation();
     setFormulario({ modo: 'editar', item });
   };
-
   const abrirCrear = () => setFormulario({ modo: 'crear' });
 
-  const guardar = ({ titulo, descripcion, archivo }) => {
-    const archivoUrl = archivo ? URL.createObjectURL(archivo) : undefined;
-
-    if (formulario.modo === 'editar') {
-      setItems((prev) => prev.map((it) => (
-        it.id === formulario.item.id
-          ? {
-              ...it,
-              titulo,
-              descripcion,
-              archivoUrl: archivoUrl || it.archivoUrl,
-              archivoNombre: archivo ? archivo.name : it.archivoNombre,
-              fechaActualizacion: new Date().toISOString(),
-            }
-          : it
-      )));
-      onAccion('exito', 'Fecha actualizada (simulado, pendiente de integración con backend).');
-    } else {
-      setItems((prev) => [
-        ...prev,
-        {
-          id: Date.now(),
-          tipo: 'PERSONALIZADA',
-          titulo,
-          descripcion,
-          icono: 'FileText',
-          archivoUrl: archivoUrl || null,
-          archivoNombre: archivo ? archivo.name : null,
-          fechaActualizacion: new Date().toISOString(),
-        },
-      ]);
-      onAccion('exito', 'Nueva fecha creada (simulado, pendiente de integración con backend).');
-    }
-    setFormulario(null);
+  const guardar = async (datos) => {
+    if (await guardarRecurso(formulario, datos)) setFormulario(null);
   };
 
   const cardsConAgregar = puedeEditar ? [...items, { id: 'agregar', tipo: 'agregar' }] : items;
-
     return (
       <div style={styles.contorno}>
         <div style={styles.seccion}>
@@ -149,6 +114,7 @@ export default function FechasImportantesSection({ puedeEditar, puedeVer, onAcci
 
         <FormularioRecursoModal
           visible={!!formulario}
+          maxTitulo={100}
           onClose={() => setFormulario(null)}
           onGuardar={guardar}
           tituloModal={formulario?.modo === 'editar' ? 'Editar fecha importante' : 'Subir nueva fecha'}

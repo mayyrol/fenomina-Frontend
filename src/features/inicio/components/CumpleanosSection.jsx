@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { cumpleanosService, mensajeError } from '../../../services/inicioService';
 import { PartyPopper, Eye } from 'lucide-react';
 import VisorArchivoModal from './VisorArchivoModal';
 import FormularioRecursoModal from './FormularioRecursoModal';
@@ -25,23 +26,26 @@ export default function CumpleanosSection({ puedeEditar, puedeVer, onAccion }) {
   const [visorAbierto, setVisorAbierto] = useState(false);
   const [formularioAbierto, setFormularioAbierto] = useState(false);
 
+  useEffect(() => {
+    cumpleanosService.obtener()
+      .then(({ data }) => setArchivo(data))
+      .catch((error) => onAccion('error', mensajeError(error, 'No se pudo cargar el calendario.')));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const abrirVisor = () => {
-    if (!puedeVer) return;
-    setVisorAbierto(true);
+    if (puedeVer) setVisorAbierto(true);
   };
 
-  const guardar = ({ archivo: nuevoArchivo }) => {
-    if (!nuevoArchivo) {
+  const guardar = async ({ archivo: nuevoArchivo }) => {
+    try {
+      const { data } = await cumpleanosService.guardar(nuevoArchivo);
+      setArchivo(data);
       setFormularioAbierto(false);
-      return;
+      onAccion('exito', 'Calendario de cumpleaños actualizado.');
+    } catch (error) {
+      onAccion('error', mensajeError(error, 'No se pudo subir el archivo.'));
     }
-    setArchivo({
-      archivoUrl: URL.createObjectURL(nuevoArchivo),
-      archivoNombre: nuevoArchivo.name,
-      fechaActualizacion: new Date().toISOString(),
-    });
-    onAccion('exito', 'Calendario de cumpleaños actualizado (simulado, pendiente de integración con backend).');
-    setFormularioAbierto(false);
   };
 
     return (
@@ -111,6 +115,7 @@ export default function CumpleanosSection({ puedeEditar, puedeVer, onAccion }) {
           mostrarDescripcion={false}
           accept=".pdf"
           valoresIniciales={{ archivoNombre: archivo.archivoNombre }}
+          requiereArchivo
         />
       </div>
     );
