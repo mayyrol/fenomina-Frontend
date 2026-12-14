@@ -1,7 +1,8 @@
+import AvatarUsuario from '../../../../components/AvatarUsuario';
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuthStore } from '../../../../store/authStore';
-import { Building2, UserRound } from 'lucide-react';
+import { Building2 } from 'lucide-react';
 import empresasService from '../../../../services/empresasService';
 import { useImagenAutenticada } from '../../hooks/useImagenAutenticada';
 
@@ -81,7 +82,7 @@ export default function InfoEmpresaPage() {
         </div>
         <div style={styles.perfilBox}>
           <div style={styles.avatar}>
-            <UserRound size={22} color="#A3A3A3" />
+            <AvatarUsuario size={22} />
           </div>
           <div>
             <p style={styles.perfilNombre}>{nombre}</p>

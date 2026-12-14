@@ -1,7 +1,8 @@
+import AvatarUsuario from '../../../../../components/AvatarUsuario';
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../../../../store/authStore';
-import { CreditCard, ChevronLeft, UserRound } from 'lucide-react';
+import { CreditCard, ChevronLeft } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import payrollService from '../../../../../services/payrollService';
@@ -407,7 +408,7 @@ export default function ResultadoPrimaPage() {
           </div>
         </div>
         <div style={styles.perfilBox}>
-          <div style={styles.avatar}><UserRound size={22} color="#A3A3A3" /></div>
+          <div style={styles.avatar}><AvatarUsuario size={22} /></div>
           <div><p style={styles.perfilNombre}>{nombre}</p><p style={styles.perfilCargo}>{cargo}</p></div>
         </div>
       </div>

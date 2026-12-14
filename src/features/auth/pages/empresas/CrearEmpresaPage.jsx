@@ -1,7 +1,8 @@
+import AvatarUsuario from '../../../../components/AvatarUsuario';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../../../store/authStore';
-import { Building2, Camera, ChevronDown , UserRound, Plus, Trash2} from 'lucide-react';
+import { Building2, Camera, ChevronDown , Plus, Trash2} from 'lucide-react';
 import MensajeModal from '../../../../components/MensajeModal';
 import ConfirmarCambiosModal from '../../../../components/ConfirmarCambiosModal';
 import empresasService from '../../../../services/empresasService';
@@ -183,7 +184,7 @@ export default function CrearEmpresaPage() {
         </div>
         <div style={styles.perfilBox}>
           <div style={styles.avatar}>
-            <UserRound size={22} color="#A3A3A3" />
+            <AvatarUsuario size={22} />
           </div>
           <div>
             <p style={styles.perfilNombre}>{nombre}</p>

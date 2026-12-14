@@ -1,3 +1,4 @@
+import AvatarUsuario from '../../../../components/AvatarUsuario';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, UserRound, CheckCircle2, AlertTriangle } from 'lucide-react';
@@ -116,7 +117,7 @@ export default function CrearUsuarioPage() {
           </div>
         </div>
         <div style={styles.userInfo}>
-          <div style={styles.userAvatar}> <UserRound size={20} color="#A3A3A3" /> </div>
+          <div style={styles.userAvatar}> <AvatarUsuario size={20} /> </div>
           <div>
             <p style={styles.userName}>{usuario?.nombresUsuario} {usuario?.apellidosUsuario}</p>
             <p style={styles.userCargo}>{usuario?.cargoUsuario}</p>
