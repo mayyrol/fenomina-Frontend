@@ -5,6 +5,8 @@ import VisorArchivoModal from './VisorArchivoModal';
 import FormularioRecursoModal from './FormularioRecursoModal';
 import { useRecursos } from '../hooks/useRecursos';
 import { politicasService } from '../../../services/inicioService';
+import MenuTarjeta from './MenuTarjeta';
+import ConfirmarEliminacionModal from './ConfirmarEliminacionModal';
 
 const COLORES_ICONO = { RIT: '#FFEFD6', SGSST: '#D6ECFF' };
 
@@ -24,7 +26,13 @@ function IconoPolitica({ tipo }) {
 }
 
 export default function PoliticasSection({ puedeEditar, puedeVer, onAccion }) {
-  const { items, guardar: guardarRecurso } = useRecursos(politicasService, onAccion);
+  const { items, guardar: guardarRecurso, eliminar } = useRecursos(politicasService, onAccion);
+  const [itemAEliminar, setItemAEliminar] = useState(null);
+
+  const confirmarEliminacion = async () => {
+    await eliminar(itemAEliminar.id);
+    setItemAEliminar(null);
+  };
   const [itemEnVisor, setItemEnVisor] = useState(null);
   const [formulario, setFormulario] = useState(null); // { modo: 'crear' | 'editar', item? }
 
@@ -88,6 +96,9 @@ export default function PoliticasSection({ puedeEditar, puedeVer, onAccion }) {
                       style={{ ...styles.card, cursor: puedeVer ? 'pointer' : 'default' }}
                       onClick={() => abrirVisor(item)}
                     >
+                      {puedeEditar && item.tipo === 'OTRO' && (
+                        <MenuTarjeta onEliminar={() => setItemAEliminar(item)} />
+                      )}
                       <IconoPolitica tipo={item.tipo} />
                       <p style={styles.cardTitulo}>{item.titulo}</p>
                       <p style={styles.cardDesc}>{item.descripcion}</p>
@@ -103,6 +114,12 @@ export default function PoliticasSection({ puedeEditar, puedeVer, onAccion }) {
             />
           </div>
         </div>
+
+        <ConfirmarEliminacionModal
+          item={itemAEliminar}
+          onCancelar={() => setItemAEliminar(null)}
+          onConfirmar={confirmarEliminacion}
+        />
 
         <VisorArchivoModal
           visible={!!itemEnVisor}
@@ -154,7 +171,7 @@ export default function PoliticasSection({ puedeEditar, puedeVer, onAccion }) {
       backgroundColor: '#fff', borderRadius: '10px', padding: '16px', height: '235px',
       border: '1px solid transparent', boxShadow: '0 4px 14px rgba(23,32,15,0.07)',
       display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left',
-      overflow: 'hidden', fontFamily: "'Hind', sans-serif",
+      overflow: 'hidden', fontFamily: "'Hind', sans-serif", position: 'relative',
     },
     cardAgregar: { border: '1px solid #14602C', boxShadow: 'none', cursor: 'pointer', width: '100%' },
     iconoCaja: {

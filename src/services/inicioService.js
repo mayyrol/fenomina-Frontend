@@ -16,6 +16,7 @@ const recurso = (ruta) => ({
   listar: () => axiosInstance.get(ruta),
   crear: (datos) => axiosInstance.post(ruta, formulario(datos), SUBIDA),
   actualizar: (id, datos) => axiosInstance.put(`${ruta}/${id}`, formulario(datos), SUBIDA),
+  eliminar: (id) => axiosInstance.delete(`${ruta}/${id}`),
 });
 
 export const fechasService = recurso('/api/master/fechas-importantes');
@@ -35,6 +36,7 @@ export const foroService = {
     axiosInstance.get('/api/master/foro/publicaciones', { params: { periodo, page, size } }),
   crear: (datos) =>
     axiosInstance.post('/api/master/foro/publicaciones', formulario(datos), SUBIDA),
+  eliminar: (id) => axiosInstance.delete(`/api/master/foro/publicaciones/${id}`),
 };
 
 export const descargarArchivo = (ruta) =>

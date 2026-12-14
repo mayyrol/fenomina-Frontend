@@ -28,5 +28,17 @@ export function useRecursos(servicio, onAccion) {
     }
   };
 
-  return { items, guardar };
+  const eliminar = async (id) => {
+    const quitar = () => setItems((prev) => prev.filter((it) => it.id !== id));
+    try {
+      await servicio.eliminar(id);
+      quitar();
+      onAccion('exito', 'Publicación eliminada.');
+    } catch (error) {
+      if (error.response?.status === 404) quitar();
+      onAccion('error', mensajeError(error, 'No se pudo eliminar.'));
+    }
+  };
+
+  return { items, guardar, eliminar };
 }

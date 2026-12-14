@@ -3,6 +3,8 @@ import { foroService, mensajeError } from '../../../services/inicioService';
 import { MessageSquare, Plus } from 'lucide-react';
 import VisorArchivoModal from './VisorArchivoModal';
 import FormularioRecursoModal from './FormularioRecursoModal';
+import MenuTarjeta from './MenuTarjeta';
+import ConfirmarEliminacionModal from './ConfirmarEliminacionModal';
 
 const archivos = import.meta.glob('../../../assets/foro_ilustracion.{png,svg}', {
   eager: true,
@@ -78,6 +80,26 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
     }
   };
 
+  const [postAEliminar, setPostAEliminar] = useState(null);
+
+  const recargar = () => {
+    setPosts([]);
+    setPagina(0);
+    setRecarga((n) => n + 1);
+  };
+
+  const confirmarEliminacion = async () => {
+    try {
+      await foroService.eliminar(postAEliminar.id);
+      onAccion('exito', 'Publicación eliminada.');
+      recargar();
+    } catch (error) {
+      if (error.response?.status === 404) recargar();
+      onAccion('error', mensajeError(error, 'No se pudo eliminar.'));
+    }
+    setPostAEliminar(null);
+  };
+
     return (
       <div style={styles.seccion}>
         <svg viewBox="0 0 1000 200" preserveAspectRatio="none" style={styles.ondas} aria-hidden="true">
@@ -125,6 +147,7 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
                   style={{ ...styles.card, cursor: puedeVer ? 'pointer' : 'default' }}
                   onClick={() => abrirVisor(post)}
                 >
+                  {puedeEditar && <MenuTarjeta onEliminar={() => setPostAEliminar(post)} />}
                   <p style={styles.cardFecha}>
                     <span>PUBLICADO</span>
                     <span>•</span>
@@ -151,6 +174,12 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
             </div>
           </div>
         </div>
+
+        <ConfirmarEliminacionModal
+          item={postAEliminar}
+          onCancelar={() => setPostAEliminar(null)}
+          onConfirmar={confirmarEliminacion}
+        />
 
         <VisorArchivoModal
           visible={!!postEnVisor}
@@ -211,7 +240,7 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
     sinResultados: { gridColumn: '1 / -1', textAlign: 'center', color: '#5F5B6E', fontSize: '15px', padding: '32px 0' },
     card: {
       backgroundColor: '#fff', borderRadius: '8px', padding: '18px 16px',
-      boxShadow: '0 6px 18px rgba(23,32,15,0.08)', display: 'flex', flexDirection: 'column',
+      boxShadow: '0 6px 18px rgba(23,32,15,0.08)', display: 'flex', flexDirection: 'column', position: 'relative',
     },
     cardFecha: {
       display: 'flex', gap: '10px', margin: '0 0 14px', fontSize: '11px', fontWeight: 700,

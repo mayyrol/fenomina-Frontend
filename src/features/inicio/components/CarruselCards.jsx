@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 export default function CarruselCards({ items, renderCard, visibleCount = 3, arrowsPosition = 'below' }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const maxIndex = Math.max(0, items.length - visibleCount);
+  if (currentIndex > maxIndex) setCurrentIndex(maxIndex);
 
   const irAnterior = () => setCurrentIndex((i) => Math.max(0, i - 1));
   const irSiguiente = () => setCurrentIndex((i) => Math.min(maxIndex, i + 1));
