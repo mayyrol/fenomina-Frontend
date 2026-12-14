@@ -5,6 +5,7 @@ import { UserRound, Eye, EyeOff } from 'lucide-react';
 import axiosInstance from '../../../../api/axiosInstance';
 import { useAuthStore } from '../../../../store/authStore';
 import { useEmpresasLista } from '../../hooks/useEmpresasLista';
+import SeccionFotoUsuario from '../../components/SeccionFotoUsuario';
 
 const ROLES = [
   { value: 'SUPER_ADMIN', label: 'Super Admin' },
@@ -37,9 +38,11 @@ export default function EditarUsuarioPage() {
   const [hoverGuardar, setHoverGuardar] = useState(false);
   const [exito, setExito] = useState(false);
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
+  const [usuarioEditado, setUsuarioEditado] = useState(null);
 
   useEffect(() => {
     axiosInstance.get(`/auth/usuarios/${id}`).then(({ data }) => {
+      setUsuarioEditado(data);
       setForm({
         nombresUsuario:   data.nombresUsuario || '',
         apellidosUsuario: data.apellidosUsuario || '',
@@ -134,6 +137,15 @@ export default function EditarUsuarioPage() {
       </div>
 
       {errorGlobal && <p style={styles.errorGlobal}>{errorGlobal}</p>}
+
+      {usuarioEditado && (
+        <SeccionFotoUsuario
+          key={usuarioEditado.usuarioId}
+          usuarioId={usuarioEditado.usuarioId}
+          nombre={`${usuarioEditado.nombresUsuario} ${usuarioEditado.apellidosUsuario}`}
+          tieneFoto={usuarioEditado.tieneFoto}
+        />
+      )}
 
       {/* Sección 1: Información Personal */}
       <div style={styles.seccion}>

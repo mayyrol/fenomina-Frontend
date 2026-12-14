@@ -13,6 +13,13 @@ export function esFotoValida(archivo) {
 }
 
 export const usuarioFotoService = {
+  crear: (datos, archivo) => {
+    const formData = new FormData();
+    formData.append('datos', new Blob([JSON.stringify(datos)], { type: 'application/json' }));
+    formData.append('foto', archivo);
+    return axiosInstance.post('/auth/usuarios', formData, SUBIDA);
+  },
+
   obtenerMia: () => axiosInstance.get('/auth/usuarios/me/foto', { responseType: 'blob' }),
 
   obtener: (id) => axiosInstance.get(`/auth/usuarios/${id}/foto`, { responseType: 'blob' }),
