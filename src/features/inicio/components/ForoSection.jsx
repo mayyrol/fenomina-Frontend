@@ -5,6 +5,7 @@ import VisorArchivoModal from './VisorArchivoModal';
 import FormularioRecursoModal from './FormularioRecursoModal';
 import MenuTarjeta from './MenuTarjeta';
 import ConfirmarEliminacionModal from './ConfirmarEliminacionModal';
+import NoticiaForoModal from './NoticiaForoModal';
 
 const archivos = import.meta.glob('../../../assets/foro_ilustracion.{png,svg}', {
   eager: true,
@@ -34,6 +35,7 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
   const [cargando, setCargando] = useState(true);
   const [postEnVisor, setPostEnVisor] = useState(null);
   const [formularioAbierto, setFormularioAbierto] = useState(false);
+  const [archivoEnVisor, setArchivoEnVisor] = useState(null);
 
   useEffect(() => {
     let cancelado = false;
@@ -156,10 +158,11 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
                   <div style={styles.cardImagen}>
                     {ilustracion
                       ? <img src={ilustracion} alt="" style={styles.imagen} />
-                      : <MessageSquare size={64} color="#2E9E4F" strokeWidth={1.4} />}
+                      : <MessageSquare size={44} color="#2E9E4F" strokeWidth={1.4} />}
                   </div>
                   <p style={styles.cardTitulo}>{post.titulo}</p>
-                  <p style={styles.cardDesc}>{post.descripcion}</p>
+                  {post.descripcion && <p style={styles.cardDesc}>{post.descripcion}</p>}
+                  <p style={styles.leerMas}>Leer más →</p>
                 </div>
               ))}
               {pagina + 1 < totalPaginas && (
@@ -181,14 +184,20 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
           onConfirmar={confirmarEliminacion}
         />
 
-        <VisorArchivoModal
-          visible={!!postEnVisor}
-          onClose={() => setPostEnVisor(null)}
-          titulo={postEnVisor?.titulo}
-          descripcion={postEnVisor?.descripcion}
+        <NoticiaForoModal
+          post={postEnVisor}
           fecha={postEnVisor ? formatearFecha(postEnVisor.fechaPublicacion) : null}
-          archivoUrl={postEnVisor?.archivoUrl}
-          archivoNombre={postEnVisor?.archivoNombre}
+          onClose={() => setPostEnVisor(null)}
+          onVerArchivo={setArchivoEnVisor}
+        />
+
+        <VisorArchivoModal
+          visible={!!archivoEnVisor}
+          onClose={() => setArchivoEnVisor(null)}
+          titulo={archivoEnVisor?.titulo}
+          fecha={archivoEnVisor ? formatearFecha(archivoEnVisor.fechaPublicacion) : null}
+          archivoUrl={archivoEnVisor?.archivoUrl}
+          archivoNombre={archivoEnVisor?.archivoNombre}
         />
 
         <FormularioRecursoModal
@@ -198,6 +207,7 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
           onGuardar={guardar}
           tituloModal="Nueva publicación de Foro FEN"
           valoresIniciales={{ titulo: '', descripcion: '', archivoNombre: null }}
+          filasDescripcion={9}
         />
       </div>
     );
@@ -233,13 +243,13 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
     zonaTarjetas: { position: 'relative', width: '100%' },
     circulo: { position: 'absolute', left: '-260px', top: '30%', width: '520px', height: '520px', pointerEvents: 'none' },
     grid: {
-      position: 'relative', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px',
+      position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '24px',
       maxHeight: '960px', overflowY: 'auto', padding: '4px 20px 12px 4px',
       scrollbarWidth: 'thin', scrollbarColor: '#137A33 transparent',
     },
     sinResultados: { gridColumn: '1 / -1', textAlign: 'center', color: '#5F5B6E', fontSize: '15px', padding: '32px 0' },
     card: {
-      backgroundColor: '#fff', borderRadius: '8px', padding: '18px 16px',
+      backgroundColor: '#fff', borderRadius: '8px', padding: '18px 16px', minWidth: 0,
       boxShadow: '0 6px 18px rgba(23,32,15,0.08)', display: 'flex', flexDirection: 'column', position: 'relative',
     },
     cardFecha: {
@@ -247,10 +257,19 @@ export default function ForoSection({ puedeEditar, puedeVer, onAccion }) {
       letterSpacing: '0.5px', textTransform: 'uppercase', color: '#17200F',
     },
     cardImagen: {
-      height: '170px', backgroundColor: '#F6F8F7', borderRadius: '4px', marginBottom: '16px',
+      height: '110px', backgroundColor: '#F6F8F7', borderRadius: '4px', marginBottom: '14px',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
     },
-    imagen: { maxHeight: '140px', maxWidth: '80%', objectFit: 'contain' },
-    cardTitulo: { fontSize: '17px', fontWeight: 600, color: '#17200F', lineHeight: 1.35, margin: '0 0 10px' },
-    cardDesc: { fontSize: '13.5px', color: '#5F5B6E', lineHeight: 1.45, margin: 0 },
+    imagen: { maxHeight: '86px', maxWidth: '80%', objectFit: 'contain' },
+    cardTitulo: {
+      fontSize: '18px', fontWeight: 700, color: '#17200F', lineHeight: 1.3, margin: '0 0 8px',
+      overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3,
+      WebkitBoxOrient: 'vertical', overflow: 'hidden',
+    },
+    cardDesc: {
+      fontSize: '14px', color: '#5F5B6E', lineHeight: 1.5, margin: '0 0 10px',
+      overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 4,
+      WebkitBoxOrient: 'vertical', overflow: 'hidden',
+    },
+    leerMas: { marginTop: 'auto', fontSize: '13px', fontWeight: 600, color: '#0F6B2B' },
   };

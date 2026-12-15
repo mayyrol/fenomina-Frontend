@@ -9,7 +9,7 @@ export default function FormularioRecursoModal({
   valoresIniciales = { titulo: '', descripcion: '', archivoNombre: null },
   mostrarTitulo = true,
   mostrarDescripcion = true,
-  accept = '.pdf,.jpg,.jpeg,.png', maxTitulo, requiereArchivo = false,
+  accept = '.pdf,.jpg,.jpeg,.png', maxTitulo, requiereArchivo = false, filasDescripcion = 4,
 }) {
   const [titulo, setTitulo] = useState(valoresIniciales.titulo || '');
   const [descripcion, setDescripcion] = useState(valoresIniciales.descripcion || '');
@@ -74,7 +74,7 @@ export default function FormularioRecursoModal({
             <span style={styles.label}>Descripción</span>
             <textarea
               style={styles.textarea}
-              rows={4}
+              rows={filasDescripcion}
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               placeholder="Describe brevemente el contenido"
