@@ -69,7 +69,7 @@ export default function ConfirmarCambiosModal({
 
 const styles = {
   overlay:      { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 },
-  modal:        { backgroundColor: '#fff', borderRadius: '20px', padding: '40px 48px', width: '400px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px', textAlign: 'center' },
+  modal:        { backgroundColor: '#fff', borderRadius: '20px', padding: '40px 48px', width: '530px', maxWidth: '92vw', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px', textAlign: 'center' },
   iconoCirculo: { width: '80px', height: '80px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '4px' },
   titulo:       { fontSize: '18px', fontWeight: '800', color: '#272525', margin: 0, lineHeight: 1.4 },
   descripcion:  { fontSize: '13px', color: '#555', margin: 0, lineHeight: 1.7 },
