@@ -1,7 +1,8 @@
+import AvatarUsuario from '../../../../../components/AvatarUsuario';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuthStore } from '../../../../../store/authStore';
-import { Banknote, ChevronLeft, UserRound, Search, X } from 'lucide-react';
+import { Banknote, ChevronLeft, Search, X } from 'lucide-react';
 import { useHistoricos } from "../../../hooks/useHistoricos";
 import historicosService from '../../../../../services/historicosService';
 import { exportarExcel } from '../../../../../utils/exportExcel';
@@ -271,7 +272,7 @@ export default function ProvisionesPage() {
           </div>
         </div>
         <div style={styles.perfilBox}>
-          <div style={styles.avatar}><UserRound size={22} color="#A3A3A3" /></div>
+          <div style={styles.avatar}><AvatarUsuario size={22} /></div>
           <div>
             <p style={styles.perfilNombre}>{nombre}</p>
             <p style={styles.perfilCargo}>{cargo}</p>

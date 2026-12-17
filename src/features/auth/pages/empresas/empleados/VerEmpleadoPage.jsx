@@ -1,7 +1,8 @@
+import AvatarUsuario from '../../../../../components/AvatarUsuario';
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuthStore } from "../../../../../store/authStore";
-import { Users, UserRound } from 'lucide-react';
+import { Users } from 'lucide-react';
 import empleadosService from '../../../../../services/empleadosService';
 
 function BarraAcciones({ children }) {
@@ -134,7 +135,7 @@ export default function VerEmpleadoPage() {
         </div>
         <div style={styles.perfilBox}>
           <div style={styles.avatar}>
-            <UserRound size={22} color="#A3A3A3" />
+            <AvatarUsuario size={22} />
           </div>
           <div>
             <p style={styles.perfilNombre}>{nombre}</p>

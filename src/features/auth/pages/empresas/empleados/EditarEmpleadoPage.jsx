@@ -1,9 +1,10 @@
+import AvatarUsuario from '../../../../../components/AvatarUsuario';
 import { useState, useEffect } from 'react';
 import empleadosService from '../../../../../services/empleadosService';
 import contratoConceptoService from '../../../../../services/contratoConceptoService';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuthStore } from "../../../../../store/authStore";
-import { Users, UserRound, ChevronDown, ChevronLeft, ChevronRight, Plus, Trash2, Calendar, AlertTriangle } from 'lucide-react';
+import { Users, ChevronDown, ChevronLeft, ChevronRight, Plus, Trash2, Calendar, AlertTriangle } from 'lucide-react';
 import MensajeModal from "../../../../../components/MensajeModal";
 import ConfirmarCambiosModal from "../../../../../components/ConfirmarCambiosModal";
 import parametrosService from '../../../../../services/parametrosService';
@@ -481,7 +482,7 @@ export default function EditarEmpleadoPage() {
         </div>
         <div style={styles.perfilBox}>
           <div style={styles.avatar}>
-            <UserRound size={22} color="#A3A3A3" />
+            <AvatarUsuario size={22} />
           </div>
           <div>
             <p style={styles.perfilNombre}>{nombre}</p>

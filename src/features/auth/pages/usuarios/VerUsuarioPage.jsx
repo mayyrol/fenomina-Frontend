@@ -1,9 +1,12 @@
+import AvatarUsuario from '../../../../components/AvatarUsuario';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { UserRound, ChevronLeft } from 'lucide-react';
 import axiosInstance from '../../../../api/axiosInstance';
 import { useAuthStore } from '../../../../store/authStore';
 import { useEmpresasLista } from '../../hooks/useEmpresasLista';
+import FotoCircular from '../../components/FotoCircular';
+import { useFotoUsuario } from '../../hooks/useFotoUsuario';
 
 const LABEL_ROL = {
   SUPER_ADMIN: 'Super Admin',
@@ -21,7 +24,7 @@ export default function VerUsuarioPage() {
   const [cargando, setCargando] = useState(true);
   const [hoverEditar, setHoverEditar] = useState(false);
   const [hoverRegresar, setHoverRegresar] = useState(false);
-
+  const fotoUrl = useFotoUsuario(id, usuario?.tieneFoto ? 1 : 0);
 
   useEffect(() => {
     axiosInstance.get(`/auth/usuarios/${id}`)
@@ -56,7 +59,7 @@ export default function VerUsuarioPage() {
           </div>
         </div>
         <div style={styles.userInfo}>
-          <div style={styles.userAvatar}><UserRound size={20} color="#A3A3A3" /></div>
+          <div style={styles.userAvatar}><AvatarUsuario size={20} /></div>
           <div>
             <p style={styles.userName}>{usuarioActual?.nombresUsuario} {usuarioActual?.apellidosUsuario}</p>
             <p style={styles.userCargo}>{usuarioActual?.cargoUsuario}</p>
@@ -73,6 +76,9 @@ export default function VerUsuarioPage() {
       {/* Sección 1: Información Personal e Identidad */}
       <div style={styles.seccion}>
         <h2 style={styles.seccionTitulo}>Información Personal e Identidad</h2>
+        <div style={{ marginBottom: '16px' }}>
+          <FotoCircular url={fotoUrl} />
+        </div>
         <div style={styles.grid3}>
           <Campo label="Nombre(s) Usuario" value={usuario.nombresUsuario ?? ''} />
           <Campo label="Apellidos Usuario" value={usuario.apellidosUsuario ?? ''} />

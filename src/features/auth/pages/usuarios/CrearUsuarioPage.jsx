@@ -1,9 +1,12 @@
+import AvatarUsuario from '../../../../components/AvatarUsuario';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, UserRound, CheckCircle2, AlertTriangle } from 'lucide-react';
 import axiosInstance from '../../../../api/axiosInstance';
 import { useAuthStore } from '../../../../store/authStore';
 import { useEmpresasLista } from '../../hooks/useEmpresasLista';
+import SelectorFoto from '../../components/SelectorFoto';
+import { usuarioFotoService } from '../../../../services/usuarioFotoService';
 
 const ROLES = [
   { value: 'SUPER_ADMIN', label: 'Super Admin' },
@@ -29,6 +32,7 @@ export default function CrearUsuarioPage() {
   const [cargando, setCargando] = useState(false);
   const [hoverCrear, setHoverCrear] = useState(false);
   const [modalCrear, setModalCrear] = useState(null);
+  const [foto, setFoto] = useState(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -66,9 +70,9 @@ export default function CrearUsuarioPage() {
     if (Object.keys(nuevosErrores).length > 0) { setErrores(nuevosErrores); return; }
     setCargando(true);
     try {
-      await axiosInstance.post('/auth/usuarios', {
-        ...form, fkIdEmpresa: form.fkIdEmpresa ? Number(form.fkIdEmpresa) : null,
-      });
+      const datos = { ...form, fkIdEmpresa: form.fkIdEmpresa ? Number(form.fkIdEmpresa) : null };
+      if (foto) await usuarioFotoService.crear(datos, foto);
+      else await axiosInstance.post('/auth/usuarios', datos);
       setModalCrear({ tipo: 'exito', mensaje: 'El usuario ha sido creado exitosamente.' });
     } catch (err) {
       const errorCode = err.response?.data?.errorCode;
@@ -76,6 +80,7 @@ export default function CrearUsuarioPage() {
       if (erroresBackend) setErrores(erroresBackend);
       else if (errorCode === 'AUTH_006') setErrores({ userName: 'Este username ya está en uso.' });
       else if (errorCode === 'AUTH_007') setErrores({ numIdentiUsuario: 'Este número de identificación ya está registrado.' });
+      else if (errorCode === 'AUTH_010' || errorCode === 'AUTH_013') setModalCrear({ tipo: 'error', mensaje: err.response.data.message });
       else setModalCrear({ tipo: 'error', mensaje: 'Ocurrió un error al crear el usuario. Intenta de nuevo.' });
     } finally {
       setCargando(false);
@@ -116,7 +121,7 @@ export default function CrearUsuarioPage() {
           </div>
         </div>
         <div style={styles.userInfo}>
-          <div style={styles.userAvatar}> <UserRound size={20} color="#A3A3A3" /> </div>
+          <div style={styles.userAvatar}> <AvatarUsuario size={20} /> </div>
           <div>
             <p style={styles.userName}>{usuario?.nombresUsuario} {usuario?.apellidosUsuario}</p>
             <p style={styles.userCargo}>{usuario?.cargoUsuario}</p>
@@ -199,6 +204,18 @@ export default function CrearUsuarioPage() {
           )}
 
         </div>
+      </div>
+
+      {/* Sección 3 */}
+      <div style={styles.seccion}>
+        <h2 style={styles.seccionTitulo}>Foto de perfil (opcional)</h2>
+        <SelectorFoto archivo={foto} onSeleccionar={setFoto} deshabilitado={cargando}>
+          {foto && (
+            <button type="button" onClick={() => setFoto(null)} disabled={cargando} style={styles.btnRegresar}>
+              Quitar
+            </button>
+          )}
+        </SelectorFoto>
       </div>
 
       {/* Botones */}

@@ -1,6 +1,6 @@
+import AvatarUsuario from '../../../components/AvatarUsuario';
 import { useState } from 'react';
 import { useAuthStore } from '../../../store/authStore';
-import { UserRound } from 'lucide-react';
 import HeroSection from '../components/HeroSection';
 import FechasImportantesSection from '../components/FechasImportantesSection';
 import PoliticasSection from '../components/PoliticasSection';
@@ -41,7 +41,7 @@ export default function InicioPage() {
           </div>
           <div style={styles.userInfo}>
             <div style={styles.userAvatar}>
-              <UserRound size={20} color="#A3A3A3" />
+              <AvatarUsuario size={20} />
             </div>
             <div>
               <p style={styles.userName}>

@@ -1,3 +1,4 @@
+import AvatarUsuario from '../../../../components/AvatarUsuario';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../../../store/authStore';
 import { Search, ChevronDown, UserRound, CheckCircle2, AlertTriangle, Eye } from 'lucide-react';
@@ -177,7 +178,7 @@ export default function UsuariosPage() {
         </div>
         <div style={styles.userInfo}>
           <div style={styles.userAvatar}>
-            <UserRound size={20} color="#A3A3A3" />
+            <AvatarUsuario size={20} />
           </div>
           <div>
             <p style={styles.userName}>{usuario?.nombresUsuario} {usuario?.apellidosUsuario}</p>

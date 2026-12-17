@@ -1,7 +1,8 @@
+import AvatarUsuario from '../../../../components/AvatarUsuario';
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuthStore } from '../../../../store/authStore';
-import { Building2, Users, FileText, CreditCard, Coins, Globe, ChevronLeft, UserRound  } from 'lucide-react';
+import { Building2, Users, FileText, CreditCard, Coins, Globe, ChevronLeft  } from 'lucide-react';
 import empresasService from '../../../../services/empresasService';
 
 function BarraAcciones({ children, justificar = 'center' }) {
@@ -105,7 +106,7 @@ export default function EmpresaModulosPage() {
         </div>
         <div style={styles.perfilBox}>
           <div style={styles.avatar}>
-            <UserRound size={22} color="#A3A3A3" />
+            <AvatarUsuario size={22} />
           </div>
           <div>
             <p style={styles.perfilNombre}>{nombre}</p>

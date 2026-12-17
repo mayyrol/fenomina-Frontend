@@ -1,7 +1,8 @@
+import AvatarUsuario from '../../../../components/AvatarUsuario';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../../../store/authStore';
-import { Settings2, ChevronDown, Plus, Trash2, UserRound } from 'lucide-react';
+import { Settings2, ChevronDown, Plus, Trash2 } from 'lucide-react';
 import MensajeModal from '../../../../components/MensajeModal';
 import ConfirmarCambiosModal from '../../../../components/ConfirmarCambiosModal';
 import parametrosService from '../../../../services/parametrosService';
@@ -404,7 +405,7 @@ export default function ParametrosGeneralesPage() {
         </div>
         <div style={styles.perfilBox}>
           <div style={styles.avatar}>
-            <UserRound size={22} color="#A3A3A3" />
+            <AvatarUsuario size={22} />
           </div>
           <div>
             <p style={styles.perfilNombre}>{nombre}</p>

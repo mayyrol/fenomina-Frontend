@@ -1,3 +1,4 @@
+import AvatarUsuario from '../../../../../components/AvatarUsuario';
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuthStore } from '../../../../../store/authStore';
@@ -5,7 +6,7 @@ import { useNominaStore } from '../../../../../store/useNominaStore';
 import payrollService from '../../../../../services/payrollService';
 import axiosInstance from '../../../../../api/axiosInstance'; 
 import {
-  FileText, ChevronLeft, UserRound, Search,
+  FileText, ChevronLeft, Search,
   Plus, Pencil, Trash2, ChevronDown, ChevronUp
 } from 'lucide-react';
 import ConfirmarCambiosModal from '../../../../../components/ConfirmarCambiosModal';
@@ -260,7 +261,7 @@ export default function DesprendiblesNominaPage() {
           </div>
         </div>
         <div style={styles.perfilBox}>
-          <div style={styles.avatar}><UserRound size={22} color="#A3A3A3" /></div>
+          <div style={styles.avatar}><AvatarUsuario size={22} /></div>
           <div>
             <p style={styles.perfilNombre}>{nombre}</p>
             <p style={styles.perfilCargo}>{cargo}</p>

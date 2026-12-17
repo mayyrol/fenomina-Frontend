@@ -1,7 +1,8 @@
+import AvatarUsuario from '../../../../components/AvatarUsuario';
 import { useNavigate } from 'react-router-dom';
 import { useEmpresas } from '../../hooks/useEmpresas';
 import { useAuthStore } from '../../../../store/authStore';
-import { Building2, Plus, Search, UserRound } from 'lucide-react';
+import { Building2, Plus, Search } from 'lucide-react';
 
 function Carpeta({ children, dashed = false }) {
   return (
@@ -57,7 +58,7 @@ export default function EmpresasPage() {
         {/* Perfil usuario */}
         <div style={styles.perfilBox}>
           <div style={styles.avatar}>
-            <UserRound size={22} color="#A3A3A3" />
+            <AvatarUsuario size={22} />
           </div>
           <div>
             <p style={styles.perfilNombre}>{nombre}</p>

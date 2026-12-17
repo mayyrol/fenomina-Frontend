@@ -1,3 +1,4 @@
+import AvatarUsuario from '../../../../../components/AvatarUsuario';
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../../../../store/authStore';
@@ -6,7 +7,7 @@ import payrollService from '../../../../../services/payrollService';
 import axiosInstance from '../../../../../api/axiosInstance';
 import {
   FileText, ChevronDown, ChevronLeft, ChevronRight,
-  Plus, Trash2, Calendar, UserRound
+  Plus, Trash2, Calendar
 } from 'lucide-react';
 import ConfirmarCambiosModal from '../../../../../components/ConfirmarCambiosModal';
 import MensajeModal from '../../../../../components/MensajeModal';
@@ -797,7 +798,7 @@ export default function NovedadesPage() {
           </div>
         </div>
         <div style={styles.perfilBox}>
-          <div style={styles.avatar}><UserRound size={22} color="#A3A3A3" /></div>
+          <div style={styles.avatar}><AvatarUsuario size={22} /></div>
           <div>
             <p style={styles.perfilNombre}>{nombre}</p>
             <p style={styles.perfilCargo}>{cargo}</p>
