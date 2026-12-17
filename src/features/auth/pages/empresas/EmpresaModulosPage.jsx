@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAuthStore } from '../../../../store/authStore';
 import { Building2, Users, FileText, CreditCard, Coins, Globe, ChevronLeft  } from 'lucide-react';
 import empresasService from '../../../../services/empresasService';
+import { reiniciarVista } from '../../hooks/useVistaPersistente';
 
 function BarraAcciones({ children, justificar = 'center' }) {
   return (
@@ -121,7 +122,10 @@ export default function EmpresaModulosPage() {
           <div style={styles.grid}>
             {modulosVisibles.map((modulo) => (
               <div key={modulo.id} style={styles.moduloCard}
-                onClick={() => navigate(`/empresas/${id}/${modulo.ruta}`)}>
+                onClick={() => {
+                  reiniciarVista(`/empresas/${id}/${modulo.ruta}`);
+                  navigate(`/empresas/${id}/${modulo.ruta}`);
+                }}>
                 <Carpeta>{modulo.icon}</Carpeta>
                 <p style={styles.moduloLabel}>{modulo.label}</p>
               </div>

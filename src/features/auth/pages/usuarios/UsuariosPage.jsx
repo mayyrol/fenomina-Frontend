@@ -6,6 +6,7 @@ import { useUsuarios } from '../../hooks/useUsuarios';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useAccionesUsuario } from '../../hooks/useAccionesUsuario';
 import { useEmpresasLista } from '../../hooks/useEmpresasLista';
+import { useVistaPersistente } from '../../hooks/useVistaPersistente';
 
 function Modal({ tipo, mensaje, onAceptar, onCancelar }) {
   const esConfirmacion = tipo === 'confirmacion';
@@ -39,17 +40,17 @@ function Modal({ tipo, mensaje, onAceptar, onCancelar }) {
 
 export default function UsuariosPage() {
   const navigate = useNavigate();
-  const [busqueda, setBusqueda] = useState('');
-  const [fechaBusqueda, setFechaBusqueda] = useState('');
+  const [busqueda, setBusqueda] = useVistaPersistente('busqueda', '');
+  const [fechaBusqueda, setFechaBusqueda] = useVistaPersistente('fechaBusqueda', '');
   const LABEL_ROL = {
     SUPER_ADMIN: 'Super Admin', RRHH: 'Recursos Humanos',
     AUDITOR: 'Auditor', CLIENTE_EMPRESA: 'Cliente Empresa',
   };
-  const [tabActiva, setTabActiva] = useState('activos');
+  const [tabActiva, setTabActiva] = useVistaPersistente('tabActiva', 'activos');
   const [dropdownAbierto, setDropdownAbierto] = useState(null);
   const [modal, setModal] = useState(null);
-  const [currentPage, setCurrentPage] = useState(0);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [currentPage, setCurrentPage] = useVistaPersistente('currentPage', 0);
+  const [itemsPerPage, setItemsPerPage] = useVistaPersistente('itemsPerPage', 10);
   const [hoverCrear, setHoverCrear] = useState(false);
   const dropdownRef = useRef(null);
 

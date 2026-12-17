@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Search, X } from 'lucide-react';
 import historicosService from '../../../services/historicosService';
+import { useVistaPersistente } from '../hooks/useVistaPersistente';
 
 const agrupar = (notificaciones) => {
     const hoy    = new Date();
@@ -31,8 +32,8 @@ export default function NotificacionesPage() {
 
     const [notificaciones, setNotificaciones] = useState([]);
     const [cargando,       setCargando]       = useState(false);
-    const [empresa,        setEmpresa]        = useState('');
-    const [fecha,          setFecha]          = useState('');
+    const [empresa,        setEmpresa]        = useVistaPersistente('empresa', '');
+    const [fecha,          setFecha]          = useVistaPersistente('fecha', '');
 
     useEffect(() => {
         return () => {

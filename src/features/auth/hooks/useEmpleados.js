@@ -1,14 +1,15 @@
 // hooks/useEmpleados.js
 import { useState, useEffect, useCallback } from 'react';
 import empleadosService from '../../../services/empleadosService';
+import { useVistaPersistente } from './useVistaPersistente';
 
 export function useEmpleados(empresaId) {
   const [empleados,    setEmpleados]    = useState([]);
   const [cargando,     setCargando]     = useState(false);
   const [error,        setError]        = useState(null);
   const [busqueda,     setBusqueda]     = useState('');
-  const [tab,          setTab]          = useState('activos');
-  const [pagina,       setPagina]       = useState(0);
+  const [tab,          setTab]          = useVistaPersistente('tab', 'activos');
+  const [pagina,       setPagina]       = useVistaPersistente('pagina', 0);
   const SIZE = 10;
 
   // Mapeo tab → EstadoEmpleado del back
@@ -22,7 +23,6 @@ export function useEmpleados(empresaId) {
       const estado = tabToEstado[tab];
       const { data } = await empleadosService.getEmpleados(empresaId, estado, busqueda || undefined);
       setEmpleados(data);
-      setPagina(0);
     } catch (err) {
       setError(err);
     } finally {

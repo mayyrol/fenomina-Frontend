@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import logoFE from '../assets/logo_fe.png';
 import logoERP from '../assets/logoerp.png'; 
+import { reiniciarVista } from '../features/auth/hooks/useVistaPersistente';
 
 export default function MainLayout() {
   const navigate = useNavigate();
@@ -130,6 +131,7 @@ export default function MainLayout() {
             <NavLink
               key={item.to}
               to={item.to}
+              onClick={() => reiniciarVista(item.to)}
               title={!sidebarExpanded ? item.label : ''}
               style={({ isActive }) => ({
                 ...styles.navItem,

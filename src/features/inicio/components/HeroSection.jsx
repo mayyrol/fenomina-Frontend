@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import heroIllustration from '../../../assets/oficina3.png';
+import { reiniciarVista } from '../../auth/hooks/useVistaPersistente';
 
 const FORMA_FOTO = `M415 340 C412 270 455 170 520 125 C560 100 620 96 675 108
   C760 130 845 215 857 300 C862 345 852 385 825 405 C800 422 765 418 730 402
@@ -24,7 +25,7 @@ export default function HeroSection({ puedeVer }) {
           empresas. Administra la nómina de todos tus clientes con precisión, trazabilidad y en tiempo real.
         </p>
         {puedeVer && (
-          <button style={styles.boton} onClick={() => navigate('/empresas')}>
+          <button style={styles.boton} onClick={() => { reiniciarVista('/empresas'); navigate('/empresas'); }}>
             IR A EMPRESAS
           </button>
         )}

@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import empresasService from '../../../services/empresasService';
+import { useVistaPersistente } from './useVistaPersistente';
 
 export function useEmpresas() {
   const [empresas,     setEmpresas]     = useState([]);
   const [cargando,     setCargando]     = useState(false);
   const [error,        setError]        = useState(null);
-  const [busqueda,     setBusqueda]     = useState('');
-  const [pagina,       setPagina]       = useState(0);
-  const [size,         setSize]         = useState(10);
+    const [busqueda,     setBusqueda]     = useVistaPersistente('busqueda', '');
+  const [pagina,       setPagina]       = useVistaPersistente('pagina', 0);
+  const [size,         setSize]         = useVistaPersistente('size', 10);
 
   const fetchEmpresas = useCallback(async () => {
     setCargando(true);
