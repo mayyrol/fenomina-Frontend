@@ -1,5 +1,4 @@
 import AvatarUsuario from '../../../../../components/AvatarUsuario';
-import { useState } from 'react';
 import empleadosService from '../../../../../services/empleadosService';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuthStore } from '../../../../../store/authStore';
@@ -8,6 +7,8 @@ import { Users, Search, Eye, ChevronLeft } from 'lucide-react';
 import EstadoDropdown from '../../../../../components/EstadoDropdown';
 import ConfirmarCambiosModal from '../../../../../components/ConfirmarCambiosModal';
 import MensajeModal from '../../../../../components/MensajeModal';
+import { useState, useEffect } from 'react';
+import { useVistaPersistente } from '../../../hooks/useVistaPersistente';
 
 function BarraAcciones({ children }) {
   return (
@@ -64,9 +65,9 @@ export default function EmpleadosEmpresaPage() {
   const [nuevoEstado, setNuevoEstado]                   = useState(null);
   const [modal, setModal]                               = useState(null);
   const [hoverCrear, setHoverCrear]                     = useState(false);
-  const [fechaFiltro, setFechaFiltro]                   = useState('');
-  const [busquedaLocal, setBusquedaLocal]               = useState('');
-  const [itemsPerPage, setItemsPerPage]                 = useState(10);
+  const [fechaFiltro, setFechaFiltro]                   = useVistaPersistente('fechaFiltro', '');
+  const [busquedaLocal, setBusquedaLocal]               = useVistaPersistente('busquedaLocal', '');
+  const [itemsPerPage, setItemsPerPage]                 = useVistaPersistente('itemsPerPage', 10);
 
   const tabs = ['activos', 'inactivos', 'retirados'];
 
@@ -121,6 +122,11 @@ export default function EmpleadosEmpresaPage() {
   // ── Paginación sobre resultados filtrados ──
   const totalFiltrados        = empleadosFiltrados.length;
   const totalPaginasFiltradas = Math.max(1, Math.ceil(totalFiltrados / itemsPerPage));
+  useEffect(() => {
+    if (empleados.length > 0 && pagina > totalPaginasFiltradas - 1) {
+      setPagina(totalPaginasFiltradas - 1);
+    }
+  }, [empleados.length, pagina, totalPaginasFiltradas, setPagina]);
   const inicioLocal           = pagina * itemsPerPage;
   const empleadosPagina       = empleadosFiltrados.slice(inicioLocal, inicioLocal + itemsPerPage);
 

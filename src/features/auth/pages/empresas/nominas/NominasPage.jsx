@@ -9,6 +9,7 @@ import { useNominas } from '../../../hooks/useNominas';
 import payrollService from '../../../../../services/payrollService';
 import ObservacionProcesoCell from '../../../../../components/ObservacionProcesoCell';
 import { ROLES_VEN_OBSERVACIONES } from '../../../../../utils/rolesObservaciones';
+import { useVistaPersistente } from '../../../hooks/useVistaPersistente';
 
 function BarraAcciones({ children, justificar = 'center' }) {
   return (
@@ -108,12 +109,12 @@ export default function NominasPage() {
 
   const rol = usuario?.rolUsuario;
 
-  const [tab, setTab]                           = useState('Borrador');
+  const [tab, setTab]                           = useVistaPersistente('tab', 'Borrador');
   const verObservaciones =
     ROLES_VEN_OBSERVACIONES.includes(rol) &&
     ['Pendiente por pagar', 'Finalizado'].includes(tab);
-  const [busqueda, setBusqueda]                 = useState('');
-  const [pagina, setPagina]                     = useState(0);
+  const [busqueda, setBusqueda]                 = useVistaPersistente('busqueda', '');
+  const [pagina, setPagina]                     = useVistaPersistente('pagina', 0);
   const { procesos, cargando, error, recargar } = useNominas(id);
   const [periodos, setPeriodos] = useState([]);
   const [modal, setModal]                       = useState(null);
@@ -124,8 +125,8 @@ export default function NominasPage() {
   const [periodoEliminar, setPeriodoEliminar]   = useState(null);
   const [hoverLiquidar, setHoverLiquidar]       = useState(false);
 
-  const [fechaBusqueda, setFechaBusqueda] = useState('');
-  const [itemsPerPage, setItemsPerPage]   = useState(10);
+  const [fechaBusqueda, setFechaBusqueda] = useVistaPersistente('fechaBusqueda', '');
+  const [itemsPerPage, setItemsPerPage]   = useVistaPersistente('itemsPerPage', 10);
 
   useEffect(() => {
     setPeriodos(procesos);
