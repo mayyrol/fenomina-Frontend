@@ -9,11 +9,12 @@ export default function FormularioRecursoModal({
   valoresIniciales = { titulo: '', descripcion: '', archivoNombre: null },
   mostrarTitulo = true,
   mostrarDescripcion = true,
-  accept = '.pdf,.jpg,.jpeg,.png',
+  accept = '.pdf,.jpg,.jpeg,.png', maxTitulo, requiereArchivo = false, filasDescripcion = 4,
 }) {
   const [titulo, setTitulo] = useState(valoresIniciales.titulo || '');
   const [descripcion, setDescripcion] = useState(valoresIniciales.descripcion || '');
   const [archivo, setArchivo] = useState(null);
+  const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
     if (visible) {
@@ -28,11 +29,21 @@ export default function FormularioRecursoModal({
 
   const handleArchivo = (e) => {
     const file = e.target.files[0];
-    if (file) setArchivo(file);
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      alert('El archivo supera el máximo de 5 MB.');
+      e.target.value = '';
+      return;
+    }
+    setArchivo(file);
   };
 
-  const handleGuardar = () => {
-    onGuardar({ titulo, descripcion, archivo });
+  const incompleto = (mostrarTitulo && !titulo.trim()) || (requiereArchivo && !archivo);
+
+  const handleGuardar = async () => {
+    setGuardando(true);
+    await onGuardar({ titulo: titulo.trim(), descripcion, archivo });
+    setGuardando(false);
   };
 
   return (
@@ -50,6 +61,7 @@ export default function FormularioRecursoModal({
             <span style={styles.label}>Título</span>
             <input
               style={styles.input}
+              maxLength={maxTitulo}
               value={titulo}
               onChange={(e) => setTitulo(e.target.value)}
               placeholder="Ej. Fechas DIAN"
@@ -62,7 +74,7 @@ export default function FormularioRecursoModal({
             <span style={styles.label}>Descripción</span>
             <textarea
               style={styles.textarea}
-              rows={4}
+              rows={filasDescripcion}
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               placeholder="Describe brevemente el contenido"
@@ -81,8 +93,12 @@ export default function FormularioRecursoModal({
           </label>
         </div>
 
-        <button style={styles.btnGuardar} onClick={handleGuardar}>
-          Guardar
+        <button
+          style={{ ...styles.btnGuardar, opacity: guardando || incompleto ? 0.5 : 1 }}
+          onClick={handleGuardar}
+          disabled={guardando || incompleto}
+        >
+          {guardando ? 'Guardando...' : 'Guardar'}
         </button>
       </div>
     </div>
