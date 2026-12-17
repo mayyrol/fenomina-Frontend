@@ -24,6 +24,15 @@ const payrollService = {
   eliminarProceso: (procesoId) =>
     axiosInstance.delete(`${BASE}/procesos/${procesoId}`),
 
+  comentarProceso: (procesoId, comentario) =>
+    axiosInstance.patch(`${BASE}/procesos/${procesoId}/comentario`, { comentario }),
+
+  marcarComentarioRevisado: (procesoId) =>
+    axiosInstance.patch(`${BASE}/procesos/${procesoId}/comentario/check`),
+
+  borrarComentario: (procesoId) =>
+    axiosInstance.delete(`${BASE}/procesos/${procesoId}/comentario`),
+
   getEmpleadosActivos: (empresaId) =>
     axiosInstance.get('/api/master/empleados', {
       params: { empresaId, estado: 'ACTIVO' },

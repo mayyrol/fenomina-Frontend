@@ -7,6 +7,8 @@ import ConfirmarCambiosModal from '../../../../../components/ConfirmarCambiosMod
 import MensajeModal from '../../../../../components/MensajeModal';
 import { useNominas } from '../../../hooks/useNominas';
 import payrollService from '../../../../../services/payrollService';
+import ObservacionProcesoCell from '../../../../../components/ObservacionProcesoCell';
+import { ROLES_VEN_OBSERVACIONES } from '../../../../../utils/rolesObservaciones';
 
 function BarraAcciones({ children, justificar = 'center' }) {
   return (
@@ -104,7 +106,12 @@ export default function NominasPage() {
   const cargo  = usuario?.cargoUsuario ?? '';
   const esAuditor = usuario?.rolUsuario === 'AUDITOR';
 
+  const rol = usuario?.rolUsuario;
+
   const [tab, setTab]                           = useState('Borrador');
+  const verObservaciones =
+    ROLES_VEN_OBSERVACIONES.includes(rol) &&
+    ['Pendiente por pagar', 'Finalizado'].includes(tab);
   const [busqueda, setBusqueda]                 = useState('');
   const [pagina, setPagina]                     = useState(0);
   const { procesos, cargando, error, recargar } = useNominas(id);
@@ -178,6 +185,11 @@ export default function NominasPage() {
       setModal('error');
     }
   };
+
+  const actualizarProceso = (actualizado) =>
+    setPeriodos(prev => prev.map(x =>
+      x.procesoLiquiId === actualizado.procesoLiquiId ? { ...x, ...actualizado } : x
+    ));
 
   const generarPaginas = () => {
     const paginas = [];
@@ -290,6 +302,7 @@ export default function NominasPage() {
                 )}
                 <th style={styles.th}>Fecha de creación proceso</th>
                 <th style={styles.th}>Estado</th>
+                {verObservaciones && <th style={styles.th}>Observaciones</th>}
                 {['Borrador', 'Cerrado', 'Pendiente por pagar', 'Finalizado'].includes(tab) && (
                   <th style={styles.th}>Acciones</th>
                 )}
@@ -300,9 +313,11 @@ export default function NominasPage() {
                 <tr>
                   <td
                     colSpan={
-                      ['Borrador', 'Cerrado'].includes(tab) ? 4 :
-                      ['Pendiente por pagar', 'Finalizado'].includes(tab) ? 6 :
-                      tab === 'Anulado' ? 5 : 4
+                      (
+                        ['Borrador', 'Cerrado'].includes(tab) ? 4 :
+                        ['Pendiente por pagar', 'Finalizado'].includes(tab) ? 6 :
+                        tab === 'Anulado' ? 5 : 4
+                      ) + (verObservaciones ? 1 : 0)
                     }
                     style={{ textAlign: 'center', padding: '20px', color: '#A3A3A3' }}
                   >
@@ -331,6 +346,15 @@ export default function NominasPage() {
                           />
                       }
                     </td>
+                    {verObservaciones && (
+                      <td style={styles.td}>
+                        <ObservacionProcesoCell
+                          proceso={p}
+                          rol={rol}
+                          onActualizado={actualizarProceso}
+                        />
+                      </td>
+                    )}
                     {['Borrador', 'Cerrado', 'Pendiente por pagar', 'Finalizado'].includes(tab) && (
                       <td style={styles.td}>
                         <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', alignItems: 'center' }}>

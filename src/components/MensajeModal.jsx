@@ -39,7 +39,7 @@ export default function MensajeModal({ tipo, mensaje, onClose }) {
 
 const styles = {
   overlay:      { position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 },
-  modal:        { backgroundColor: '#fff', borderRadius: '20px', padding: '40px 48px', width: '320px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', textAlign: 'center' },
+  modal:        { backgroundColor: '#fff', borderRadius: '20px', padding: '40px 48px', width: '440px', maxWidth: '92vw', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', textAlign: 'center' },
   iconoCirculo: { width: '100px', height: '100px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' },
   titulo:       { fontSize: '22px', fontWeight: '800', color: '#272525', margin: 0 },
   mensaje:      { fontSize: '15px', color: '#555', margin: 0, lineHeight: 1.6 },
