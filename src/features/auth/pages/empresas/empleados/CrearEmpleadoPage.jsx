@@ -323,8 +323,15 @@ export default function CrearEmpleadoPage() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     const nuevoValor = name === 'salario' ? formatearMiles(value) : value;
-    setForm({ ...form, [name]: nuevoValor });
-    setErrores({ ...errores, [name]: '' });
+    const cambios = { [name]: nuevoValor };
+    const erroresNuevos = { ...errores, [name]: '' };
+    if (name === 'esSalarioIntegral') {
+      // Integral: sin auxilio. Al volver a NO, el usuario debe elegirlo de nuevo
+      cambios.auxTransporte = value === 'SI' ? 'NO' : '';
+      erroresNuevos.auxTransporte = '';
+    }
+    setForm({ ...form, ...cambios });
+    setErrores(erroresNuevos);
   };
 
   const handleFecha = (campo, valor) => {
@@ -365,9 +372,6 @@ export default function CrearEmpleadoPage() {
   };
 
   const handleSubmit = () => {
-    if (form.esSalarioIntegral === 'SI') {
-        setForm(f => ({ ...f, auxTransporte: 'NO' }));
-    }
     if (!validar()) return;
     const errorConceptos = validarConceptosPermanentes(conceptos);
     if (errorConceptos) {

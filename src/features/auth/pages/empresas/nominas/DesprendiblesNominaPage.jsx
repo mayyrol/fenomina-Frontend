@@ -556,7 +556,8 @@ export default function DesprendiblesNominaPage() {
           }
 
           try {
-              const { data } = await payrollService.cambiarEstado(nominaId, 'CERRADO');
+              const { data } = await payrollService.cambiarEstado(
+                  nominaId, 'CERRADO', null, empleados.map(e => e.empleadoId));
               setConfirmarCerrar(false);
 
               if (data.advertencias && data.advertencias.length > 0) {

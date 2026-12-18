@@ -36,65 +36,20 @@ export default function VerCesantiaPage() {
       axiosInstance.get('/api/master/empleados', {
         params: { empresaId: id, estado: 'ACTIVO' },
       }),
-      payrollService.getProcesos(id), // nóminas pagadas del año
+      payrollService.getPreviewCesantiasEmpleado(id, empleadoId, anio),
     ])
-      .then(([{ data: emps }, { data: procesosNomina }]) => {
+      .then(([{ data: emps }, { data: preview }]) => {
         const encontrado = emps.find(
           e => String(e.empleadoId) === String(empleadoId)
         );
         setEmpleado(encontrado ?? null);
-
-        // Nóminas pagadas del año seleccionado
-        const nominasDelAnio = procesosNomina.filter(p =>
-          (p.estadoProcNomina === 'PAGADO' || p.estadoProcNomina === 'PENDIENTE_PAGO') &&
-          p.anio === anio
-        );
-
-        return Promise.all(
-          nominasDelAnio.map(p =>
-            axiosInstance 
-              .get(`/api/payroll/novedades/proceso/${p.procesoLiquiId}/empleado/${empleadoId}`)
-              .then(({ data }) => ({ novedades: data, procesoLiquiId: p.procesoLiquiId }))
-              .catch(() => ({ novedades: [], procesoLiquiId: p.procesoLiquiId }))
-          )
-        ).then(resultados => {
-          const todasNovedades = resultados.flatMap(r => r.novedades);
-          setNovedades(todasNovedades);
-
-          // Calcular días laborados sumando cantidad_concept donde concepto ID=1
-          // desde los detalles de nómina
-          return Promise.all(
-            nominasDelAnio.map(p =>
-              axiosInstance 
-                .get(`/api/payroll/desprendibles/nomina/${p.procesoLiquiId}`)
-                .then(({ data: desps }) => {
-                  const despEmpleado = desps.find(
-                    d => String(d.empleadoId) === String(empleadoId)
-                  );
-                  if (!despEmpleado) return 0;
-                  const conceptoSalario = despEmpleado.conceptos?.find(
-                    c => c.concepNominaId === 1
-                  );
-                  return conceptoSalario?.cantidad ?? 0;
-                })
-                .catch(() => 0)
-            )
-          );
-        });
-      })
-      .then(diasPorNomina => {
-        const totalDias = diasPorNomina.reduce((s, d) => s + d, 0);
-
-        const diasLnr = todasNovedades
-          .filter(n => n.fkConcepNominaId === 15)
-          .reduce((s, n) => s + (n.cantidadDiasNovedad ?? 0), 0);
-
-        const diasParaFormula = Math.max(0, totalDias - diasLnr);
-        setDiasCalculados(Math.min(diasParaFormula, 360));
+        setDiasCalculados(preview.diasParaFormula ?? 0);
+        setNovedades(preview.novedades ?? []);
       })
       .catch(() => {})
       .finally(() => setCargando(false));
   }, [empleadoId, id, anio]);
+
 
   return (
     <div style={styles.container}>
@@ -138,55 +93,43 @@ export default function VerCesantiaPage() {
           Valores adicionales que, por ley o acuerdo, deben sumarse a la base de las cesantías (como comisiones, recargos o bonificaciones salariales) que no estén reflejados en el sueldo fijo.
         </p>
 
-        {cargando ? (
-          <p style={{ color: '#A3A3A3' }}>Cargando novedades...</p>
+      {cargando ? (
+          <p style={{ color: '#A3A3A3' }}>Cargando conceptos...</p>
         ) : novedades.length === 0 ? (
           <p style={{ color: '#A3A3A3' }}>
-            No hay novedades registradas en el periodo.
+            No hay conceptos adicionales en las nóminas pagadas del año.
           </p>
         ) : novedades.map((nov, i) => (
-          <div key={nov.novedadId ?? i} style={{ marginBottom: '16px' }}>
+          <div key={i} style={{ marginBottom: '16px' }}>
             <div style={styles.gridFila}>
-              <span style={styles.label}>Nombre de novedad</span>
-              <span style={styles.label}>Fecha de novedad</span>
+              <span style={styles.label}>Nombre de concepto</span>
+              <span style={styles.label}>Periodo</span>
               <span style={styles.label}>Monto / Valor</span>
             </div>
             <div style={styles.gridFila}>
               <input
                 readOnly
-                value={nov.observaciones ?? nov.nombreConcepto ?? `Novedad ${nov.novedadId}`}
-                style={{
-                  ...styles.input,
-                  textTransform: 'uppercase',
-                  fontSize: '12px',
-                  backgroundColor: '#F9F9F9',
-                }}
+                value={nov.nombreConcepto ?? ''}
+                style={{ ...styles.input, backgroundColor: '#F9F9F9', fontSize: '12px' }}
               />
               <input
                 readOnly
-                value={nov.fechaNovedad ?? nov.fechaInicioAusen ?? ''}
+                value={`Mes ${nov.periodo} de ${nov.anio}`}
                 style={{ ...styles.input, backgroundColor: '#F9F9F9' }}
               />
               <input
                 readOnly
-                value={
-                  nov.valorRefNovedad != null
-                    ? fmt(nov.valorRefNovedad)
-                    : nov.cantidadHorasNovedad != null
-                    ? `${nov.cantidadHorasNovedad} horas`
-                    : nov.cantidadDiasNovedad != null
-                    ? `${nov.cantidadDiasNovedad} días`
-                    : ''
-                }
+                value={nov.valorResultado ? fmt(nov.valorResultado) : nov.cantidad ? `${nov.cantidad}` : '-'}
                 style={{ ...styles.input, textAlign: 'right', backgroundColor: '#F9F9F9' }}
               />
             </div>
           </div>
         ))}
 
+
         <hr style={styles.divider} />
         <p style={styles.nota}>
-          Recuerde que estos valores adicionales corresponden a conceptos variables que se han liquidado durante el semestre en cada nómina mensual o quincenal del empleado y serán promediados para el cálculo de cesantías e intereses.
+          Recuerde que estos valores adicionales corresponden a conceptos variables que se han liquidado durante el año en cada nómina mensual o quincenal del empleado y serán promediados para el cálculo de cesantías e intereses.
         </p>
       </div>
 
