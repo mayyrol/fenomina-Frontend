@@ -283,6 +283,8 @@ export default function ResultadoLiquidacionPage() {
 
   const mostrarColumnaNoSalarial = hayDevengoNoSalarial(desprendibles);
 
+  const netosNegativos = desprendibles.filter(d => Number(d.netoAPagar) < 0);
+
   const handleDescargar = async () => {
     setDescargando(true);
     const doc = await construirPdfDesprendibles();
@@ -665,6 +667,23 @@ export default function ResultadoLiquidacionPage() {
           </>
         )}
       </div>
+
+      {/* Advertencia de neto negativo (no bloquea) */}
+      {!cargando && netosNegativos.length > 0 && (
+        <div
+          role="alert"
+          style={{ backgroundColor: '#FEF3C7', color: '#92400E', border: '1px solid #FCD34D', borderRadius: '8px', padding: '12px 16px', marginBottom: '16px', fontSize: '13px' }}
+        >
+          <strong>Advertencia: hay empleados con neto a pagar negativo</strong>
+          <ul style={{ margin: '8px 0', paddingLeft: '20px' }}>
+            {netosNegativos.map(d => (
+              <li key={d.cabecNominaId}>{nombreCompleto(d)}: {fmt(d.netoAPagar)}</li>
+            ))}
+          </ul>
+          Revisa sus deducciones, por ejemplo la retención en la fuente, antes de continuar.
+        </div>
+      )}
+
 
       {/* Planilla resumen nómina */}
       {!cargando && desprendibles.length > 0 && (

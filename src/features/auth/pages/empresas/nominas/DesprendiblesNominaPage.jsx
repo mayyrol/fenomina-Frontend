@@ -11,8 +11,7 @@ import {
 } from 'lucide-react';
 import ConfirmarCambiosModal from '../../../../../components/ConfirmarCambiosModal';
 import MensajeModal from '../../../../../components/MensajeModal';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import PermanentesEmpleado from '../../../../../components/PermanentesEmpleado';
 import * as XLSX from 'xlsx';
 
 function BarraAcciones({ children }) {
@@ -415,6 +414,12 @@ export default function DesprendiblesNominaPage() {
                     <Plus size={13} color="#0B662A" />
                     <span>Agregar novedad</span>
                   </button>
+                  <PermanentesEmpleado
+                    procesoId={nominaId}
+                    empleadoId={emp.empleadoId}
+                    editable={proceso?.estadoProcNomina === 'BORRADOR'}
+                    recargarKey={novsEmp.length}
+                  />
                 </>
               )}
             </div>

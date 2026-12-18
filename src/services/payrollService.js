@@ -33,6 +33,15 @@ const payrollService = {
   borrarComentario: (procesoId) =>
     axiosInstance.delete(`${BASE}/procesos/${procesoId}/comentario`),
 
+  getPermanentesEmpleado: (procesoId, empleadoId) =>
+    axiosInstance.get(`${BASE}/procesos/${procesoId}/empleados/${empleadoId}/permanentes`),
+
+  actualizarPermanente: (procesoId, empleadoId, contratoConceptId, payload) =>
+    axiosInstance.put(
+      `${BASE}/procesos/${procesoId}/empleados/${empleadoId}/permanentes/${contratoConceptId}`,
+      payload
+    ),
+
   getEmpleadosActivos: (empresaId) =>
     axiosInstance.get('/api/master/empleados', {
       params: { empresaId, estado: 'ACTIVO' },
