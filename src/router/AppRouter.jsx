@@ -99,6 +99,7 @@ export default function AppRouter() {
             <Route path="/empresas/:id/nominas/:nominaId/desprendibles" element={<DesprendiblesNominaPage />} />
             <Route path="/empresas/:id/nominas/:nominaId/liquidar" element={<LiquidarNominaPage />} />
             <Route path="/empresas/:id/nominas/:nominaId/resultado" element={<ResultadoLiquidacionPage />} />
+            <Route path="/empresas/:id/nominas/:nominaId/previsualizar" element={<ResultadoLiquidacionPage modoPreview />} />
             <Route path="/empresas/:id/nominas/generar-reporte" element={<GenerarReportePage />} />
 
             {/* Primas */}
