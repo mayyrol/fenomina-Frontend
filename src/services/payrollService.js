@@ -15,10 +15,11 @@ const payrollService = {
   crearProceso: (payload) =>
     axiosInstance.post(`${BASE}/procesos`, payload),
 
-  cambiarEstado: (procesoId, nuevoEstado, diasLaborados = null) =>
+  cambiarEstado: (procesoId, nuevoEstado, diasLaborados = null, empleadosSeleccionados = null) =>
     axiosInstance.patch(`${BASE}/procesos/${procesoId}/estado`, {
       nuevoEstado,
       ...(diasLaborados && { diasLaborados }),
+      ...(empleadosSeleccionados && { empleadosSeleccionados }),
     }),
 
   eliminarProceso: (procesoId) =>
@@ -32,6 +33,15 @@ const payrollService = {
 
   borrarComentario: (procesoId) =>
     axiosInstance.delete(`${BASE}/procesos/${procesoId}/comentario`),
+
+  getPermanentesEmpleado: (procesoId, empleadoId) =>
+    axiosInstance.get(`${BASE}/procesos/${procesoId}/empleados/${empleadoId}/permanentes`),
+
+  actualizarPermanente: (procesoId, empleadoId, contratoConceptId, payload) =>
+    axiosInstance.put(
+      `${BASE}/procesos/${procesoId}/empleados/${empleadoId}/permanentes/${contratoConceptId}`,
+      payload
+    ),
 
   getEmpleadosActivos: (empresaId) =>
     axiosInstance.get('/api/master/empleados', {
@@ -86,6 +96,11 @@ const payrollService = {
   getPreviewPrimaEmpleado: (empresaId, empleadoId, semestre, anio) =>
     axiosInstance.get(`${BASE}/desprendibles/prima/preview/${empresaId}/empleado/${empleadoId}`, {
       params: { semestre, anio }
+    }),
+
+  getPreviewCesantiasEmpleado: (empresaId, empleadoId, anio) =>
+    axiosInstance.get(`${BASE}/desprendibles/cesantias/preview/${empresaId}/empleado/${empleadoId}`, {
+      params: { anio }
     }),
 
   getPreviewEnvio: (procesoId) =>

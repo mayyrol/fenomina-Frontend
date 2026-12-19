@@ -10,6 +10,8 @@ import contratoConceptoService from '../../../../../services/contratoConceptoSer
 import parametrosService from '../../../../../services/parametrosService';
 import conceptoNominaService from '../../../../../services/conceptoNominaService';
 import { formatearMiles, limpiarMiles } from '../../../../../utils/formatters';
+import ConceptosPermanentesAyuda from '../../../../../components/ConceptosPermanentesAyuda';
+import { validarConceptosPermanentes, tieneOtrosPagos } from '../../../../../utils/conceptosPermanentes';
 
 function BarraAcciones({ children }) {
   return (
@@ -321,8 +323,15 @@ export default function CrearEmpleadoPage() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     const nuevoValor = name === 'salario' ? formatearMiles(value) : value;
-    setForm({ ...form, [name]: nuevoValor });
-    setErrores({ ...errores, [name]: '' });
+    const cambios = { [name]: nuevoValor };
+    const erroresNuevos = { ...errores, [name]: '' };
+    if (name === 'esSalarioIntegral') {
+      // Integral: sin auxilio. Al volver a NO, el usuario debe elegirlo de nuevo
+      cambios.auxTransporte = value === 'SI' ? 'NO' : '';
+      erroresNuevos.auxTransporte = '';
+    }
+    setForm({ ...form, ...cambios });
+    setErrores(erroresNuevos);
   };
 
   const handleFecha = (campo, valor) => {
@@ -363,10 +372,13 @@ export default function CrearEmpleadoPage() {
   };
 
   const handleSubmit = () => {
-    if (form.esSalarioIntegral === 'SI') {
-        setForm(f => ({ ...f, auxTransporte: 'NO' }));
-    }
     if (!validar()) return;
+    const errorConceptos = validarConceptosPermanentes(conceptos);
+    if (errorConceptos) {
+      setMensajeError(errorConceptos);
+      setModal('error');
+      return;
+    }
     const salarioNum = parseFloat(limpiarMiles(form.salario));
     if (smmlv && form.auxTransporte === 'SI' && salarioNum > smmlv * 2) {
       setAdvertenciaAux(true);
@@ -757,7 +769,10 @@ export default function CrearEmpleadoPage() {
 
       {/* ── Sección 5: Conceptos de Liquidación ── */}
       <div style={styles.card}>
-        <p style={styles.seccionTitulo}>Conceptos de Liquidación de Nómina Permanentes</p>
+        <p style={{ ...styles.seccionTitulo, display: 'flex', alignItems: 'center', gap: '6px' }}>
+          Conceptos de Liquidación de Nómina Permanentes
+          <ConceptosPermanentesAyuda />
+        </p>
         <p style={styles.textoDescripcion}>
           Tenga en cuenta que los conceptos que seleccione e ingrese en el siguiente espacio, harán parte
           de los cálculos internos para reportes de nómina que genere mes a mes o quincenalmente para dicho empleado.
@@ -774,7 +789,11 @@ export default function CrearEmpleadoPage() {
                 >
                   <option value="">Seleccionar opción</option>
                   {conceptosNomina.map(cn => (
-                    <option key={cn.conceptoNominaId} value={cn.conceptoNominaId}>
+                    <option
+                      key={cn.conceptoNominaId}
+                      value={cn.conceptoNominaId}
+                      disabled={conceptos.some((o, j) => j !== i && String(o.conceptoNominaId) === String(cn.conceptoNominaId))}
+                    >
                       {cn.nombreConcepNomina}
                     </option>
                   ))}
@@ -798,6 +817,14 @@ export default function CrearEmpleadoPage() {
             </div>
           </div>
         ))}
+      
+        {form.esSalarioIntegral === 'SI' && tieneOtrosPagos(conceptos, conceptosNomina) && (
+          <p role="alert" style={{ backgroundColor: '#FEF3C7', color: '#92400E', borderRadius: '6px', padding: '8px 10px', fontSize: '12px' }}>
+            Este empleado tiene salario integral. Los pagos permanentes se pagarán, pero no se incorporan al IBC
+            (calculado sobre el 70% del salario integral) ni generan prestaciones.
+          </p>
+        )}
+        
       </div>
 
       {/* ── Botones ── */}

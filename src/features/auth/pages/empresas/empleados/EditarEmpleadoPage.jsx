@@ -10,6 +10,8 @@ import ConfirmarCambiosModal from "../../../../../components/ConfirmarCambiosMod
 import parametrosService from '../../../../../services/parametrosService';
 import conceptoNominaService from '../../../../../services/conceptoNominaService';
 import { formatearMiles, limpiarMiles } from '../../../../../utils/formatters';
+import ConceptosPermanentesAyuda from '../../../../../components/ConceptosPermanentesAyuda';
+import { esConceptoLegado, validarConceptosPermanentes, tieneOtrosPagos } from '../../../../../utils/conceptosPermanentes';
 
 function BarraAcciones({ children }) {
   return (
@@ -165,13 +167,14 @@ export default function EditarEmpleadoPage() {
   const [conceptos, setConceptos]                     = useState([{ contratoConceptId: null, conceptoNominaId: '', valor: '' }]);
   const [conceptosOriginales, setConceptosOriginales] = useState([]);
   const [conceptosNomina, setConceptosNomina]         = useState([]);
+    const [original, setOriginal] = useState({ integral: false, salario: null });
 
   const [form, setForm] = useState({
     tipoDocumento: '', numeroDocumento: '', nombresEmpleado: '',
     apellidosEmpleado: '', direccion: '', cargo: '',
     tipoContrato: '', jornada: '', fechaIngreso: '',
     fechaFinContrato: '', tipoCotizante: '', subtipoCotizante: '',
-    fechaRetiro: '', salario: '', auxTransporte: '',
+        fechaRetiro: '', salario: '', esSalarioIntegral: 'NO', auxTransporte: '',
     eps: '', fondoPensiones: '', arl: '',
     claseRiesgo: '', fondoCesantias: '', cajaCompensacion: '',
   });
@@ -249,7 +252,8 @@ export default function EditarEmpleadoPage() {
           subtipoCotizante:  MAPA_SUBTIPO_COTIZANTE_INVERSO[emp.subtipoCotizante] ?? '',
           fechaRetiro:       toDisplay(emp.fechaRetiroEmp),
           salario:           emp.salarioBascMensual ? formatearMiles(emp.salarioBascMensual.toString()) : '',
-          auxTransporte:     emp.tieneAuxTransporte ? 'SI' : 'NO',
+          esSalarioIntegral: emp.esSalarioIntegral ? 'SI' : 'NO',
+          auxTransporte:     (emp.esSalarioIntegral || !emp.tieneAuxTransporte) ? 'NO' : 'SI',
           eps:               emp.nombreEps,
           fondoPensiones:    emp.fondoPensionEmp,
           arl:               emp.nombreArl,
@@ -258,10 +262,13 @@ export default function EditarEmpleadoPage() {
           cajaCompensacion:  emp.cajaCompensacion,
         });
 
+                setOriginal({ integral: !!emp.esSalarioIntegral, salario: emp.salarioBascMensual });
+
         const conceptosMapeados = conc.length > 0
           ? conc.map(c => ({
               contratoConceptId: c.contratoConceptId,
               conceptoNominaId:  String(c.conceptoNominaId),
+              conceptoNombre:    c.conceptoNombre,
               valor:             String(c.valorFijo ?? ''),
             }))
           : [{ contratoConceptId: null, conceptoNominaId: '', valor: '' }];
@@ -296,7 +303,11 @@ export default function EditarEmpleadoPage() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     const nuevoValor = name === 'salario' ? formatearMiles(value) : value;
-    setForm({ ...form, [name]: nuevoValor });
+    const cambios = { [name]: nuevoValor };
+    if (name === 'esSalarioIntegral' && value === 'SI') {
+      cambios.auxTransporte = 'NO';   // el salario integral no recibe auxilio de transporte
+    }
+    setForm({ ...form, ...cambios });
     setErrores({ ...errores, [name]: '' });
   };
 
@@ -352,6 +363,16 @@ export default function EditarEmpleadoPage() {
       }
     }
 
+    if (form.esSalarioIntegral === 'SI' && smmlv) {
+      const salarioNum = parseFloat(limpiarMiles(form.salario));
+      const cambioSalario = Number(original.salario) !== salarioNum;
+      const minimoIntegral = Number(smmlv) * 13;
+      if ((!original.integral || cambioSalario) && !isNaN(salarioNum) && salarioNum < minimoIntegral) {
+        nuevosErrores.salario =
+          `El salario integral debe ser igual o superior a 13 SMMLV ($${Math.round(minimoIntegral).toLocaleString('es-CO')}).`;
+      }
+    }
+
     setErrores(nuevosErrores);
     if (Object.keys(nuevosErrores).length > 0) {
       setModalCampos(true);
@@ -362,6 +383,12 @@ export default function EditarEmpleadoPage() {
 
   const handleSubmit = () => {
     if (!validar()) return;
+    const errorConceptos = validarConceptosPermanentes(conceptos);
+    if (errorConceptos) {
+      setMensajeError(errorConceptos);
+      setModal('error');
+      return;
+    }
     const salarioNum = parseFloat(limpiarMiles(form.salario));
     if (smmlv && form.auxTransporte === 'SI' && salarioNum > smmlv * 2) {
       setAdvertenciaAux(true);
@@ -400,15 +427,15 @@ export default function EditarEmpleadoPage() {
       fondoCesantiasEmp:  form.fondoCesantias,
       jornadaTrabajoEmp:  MAPA_JORNADA[form.jornada?.toLowerCase().trim()],
       fechaRetiroEmp:     toISO(form.fechaRetiro) ?? null,
-      tieneAuxTransporte: form.auxTransporte === 'SI',
+      esSalarioIntegral:  form.esSalarioIntegral === 'SI',
+      tieneAuxTransporte: form.esSalarioIntegral === 'SI' ? false : form.auxTransporte === 'SI',
     };
 
     try {
       await empleadosService.actualizarEmpleado(empleadoId, empleadoDTO);
 
       // ── Sincronización de conceptos ──
-      const conceptosValidos = conceptos.filter(c => c.conceptoNominaId && c.valor);
-
+      const conceptosValidos = conceptos.filter(c => esConceptoLegado(c) || (c.conceptoNominaId && c.valor));
       const idsActuales = new Set(
         conceptosValidos.filter(c => c.contratoConceptId).map(c => c.contratoConceptId)
       );
@@ -416,7 +443,7 @@ export default function EditarEmpleadoPage() {
         orig => orig.contratoConceptId !== null && !idsActuales.has(orig.contratoConceptId)
       );
       const aActualizar = conceptosValidos.filter(c => {
-        if (!c.contratoConceptId) return false;
+        if (!c.contratoConceptId || esConceptoLegado(c)) return false;
         const orig = conceptosOriginales.find(o => o.contratoConceptId === c.contratoConceptId);
         if (!orig) return false;
         return parseFloat(orig.valor) !== parseFloat(c.valor) ||
@@ -656,9 +683,30 @@ export default function EditarEmpleadoPage() {
             {errores.salario && <span style={styles.errorMsg}>{errores.salario}</span>}
           </div>
           <div style={styles.campo}>
+            <label style={styles.label}>¿El salario es integral?<span style={styles.req}>*</span></label>
+            <div style={styles.selectWrapper}>
+              <select
+                name="esSalarioIntegral"
+                value={form.esSalarioIntegral}
+                onChange={handleChange}
+                style={selectStyle('esSalarioIntegral')}
+              >
+                <option value="NO">NO</option>
+                <option value="SI">SI</option>
+              </select>
+              <ChevronDown size={16} color="#A3A3A3" style={styles.selectIcon} />
+            </div>
+          </div>
+          <div style={styles.campo}>
             <label style={styles.label}>Auxilio de transporte<span style={styles.req}>*</span></label>
             <div style={styles.selectWrapper}>
-              <select name="auxTransporte" value={form.auxTransporte} onChange={handleChange} style={selectStyle('auxTransporte')}>
+              <select
+                name="auxTransporte"
+                value={form.esSalarioIntegral === 'SI' ? 'NO' : form.auxTransporte}
+                onChange={handleChange}
+                disabled={form.esSalarioIntegral === 'SI'}
+                style={{ ...selectStyle('auxTransporte'), opacity: form.esSalarioIntegral === 'SI' ? 0.5 : 1 }}
+              >
                 <option value="">Seleccionar opción</option>
                 <option value="SI">SI</option>
                 <option value="NO">NO</option>
@@ -667,7 +715,6 @@ export default function EditarEmpleadoPage() {
             </div>
             {errores.auxTransporte && <span style={styles.errorMsg}>{errores.auxTransporte}</span>}
           </div>
-          <div />
         </div>
       </div>
 
@@ -722,12 +769,29 @@ export default function EditarEmpleadoPage() {
 
       {/* ── Sección 5: Conceptos ── */}
       <div style={styles.card}>
-        <p style={styles.seccionTitulo}>Conceptos de Liquidación de Nómina Permanentes</p>
+        <p style={{ ...styles.seccionTitulo, display: 'flex', alignItems: 'center', gap: '6px' }}>
+          Conceptos de Liquidación de Nómina Permanentes
+          <ConceptosPermanentesAyuda />
+        </p>
         <p style={styles.textoDescripcion}>
           Tenga en cuenta que los conceptos que seleccione e ingrese en el siguiente espacio, harán parte
           de los cálculos internos para reportes de nómina que genere mes a mes o quincenalmente para dicho empleado.
         </p>
-        {conceptos.map((c, i) => (
+        {conceptos.map((c, i) => esConceptoLegado(c) ? (
+          <div key={c.contratoConceptId} style={{ display: 'flex', gap: '20px', alignItems: 'flex-end', marginBottom: '16px' }}>
+            <div style={{ ...styles.campo, flex: 1 }}>
+              {i === 0 && <label style={styles.label}>Nombre concepto</label>}
+              <input readOnly value={c.conceptoNombre} style={{ ...styles.input, backgroundColor: '#F5F5F5', color: '#777' }} />
+            </div>
+            <div style={{ ...styles.campo, flex: 1 }}>
+              {i === 0 && <label style={styles.label}>Valor neto (mensual)</label>}
+              <input readOnly value={formatearMiles(c.valor)} style={{ ...styles.input, backgroundColor: '#F5F5F5', color: '#777' }} />
+            </div>
+            <div style={{ display: 'flex', gap: '8px', paddingBottom: '2px', width: '88px' }} title="Este concepto ya no se liquida desde el perfil">
+              <button type="button" style={styles.btnIcono} onClick={agregarConcepto}><Plus size={18} color="#0B662A" /></button>
+            </div>
+          </div>
+        ) : (
           <div key={i} style={{ display: 'flex', gap: '20px', alignItems: 'flex-end', marginBottom: '16px' }}>
             <div style={{ ...styles.campo, flex: 1 }}>
               {i === 0 && <label style={styles.label}>Nombre concepto</label>}
@@ -739,7 +803,11 @@ export default function EditarEmpleadoPage() {
                 >
                   <option value="">Seleccionar opción</option>
                   {conceptosNomina.map(cn => (
-                    <option key={cn.conceptoNominaId} value={cn.conceptoNominaId}>
+                    <option
+                      key={cn.conceptoNominaId}
+                      value={cn.conceptoNominaId}
+                      disabled={conceptos.some((o, j) => j !== i && String(o.conceptoNominaId) === String(cn.conceptoNominaId))}
+                    >
                       {cn.nombreConcepNomina}
                     </option>
                   ))}
@@ -763,6 +831,12 @@ export default function EditarEmpleadoPage() {
             </div>
           </div>
         ))}
+        {form.esSalarioIntegral === 'SI' && tieneOtrosPagos(conceptos, conceptosNomina) && (
+          <p role="alert" style={{ backgroundColor: '#FEF3C7', color: '#92400E', borderRadius: '6px', padding: '8px 10px', fontSize: '12px' }}>
+            Este empleado tiene salario integral. Los pagos permanentes se pagarán, pero no se incorporan al IBC
+            (calculado sobre el 70% del salario integral) ni generan prestaciones.
+          </p>
+        )}
       </div>
 
       {/* ── Botones ── */}
