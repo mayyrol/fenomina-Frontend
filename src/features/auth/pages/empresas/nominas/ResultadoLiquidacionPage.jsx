@@ -9,6 +9,8 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useImagenAutenticada } from '../../..//hooks/useImagenAutenticada';
 import { exportarExcel } from '../../../../../utils/exportExcel';
+import { useNominaStore } from '../../../../../store/useNominaStore';
+import { hidratarSeleccion } from '../../../../../services/empleadosProceso';
 
 function BarraAcciones({ children, justificar = 'center' }) {
   return (
@@ -192,7 +194,7 @@ const hayDevengoNoSalarial = (desprendibles) =>
   desprendibles.some(d => calcularResumenFila(d).devengadoNoSalarial > 0);
 
 
-export default function ResultadoLiquidacionPage() {
+export default function ResultadoLiquidacionPage({ modoPreview = false }) {
   const navigate         = useNavigate();
   const { id, nominaId } = useParams();
   const { usuario }      = useAuthStore();
@@ -206,7 +208,7 @@ export default function ResultadoLiquidacionPage() {
   const [cargando,      setCargando]      = useState(false);
   const [hoverDescargar,setHoverDescargar] = useState(false);
   const [descargando,   setDescargando]   = useState(false);
-
+  const [errorCarga,    setErrorCarga]    = useState('');
   const [modalEnvio, setModalEnvio] = useState(null); // null | 'preview' | 'enviando' | 'resultado'
   const [previewEnvio, setPreviewEnvio] = useState(null);
   const [resultadoEnvio, setResultadoEnvio] = useState(null);
@@ -255,8 +257,24 @@ export default function ResultadoLiquidacionPage() {
     if (!nominaId || !id) return;
     setCargando(true);
 
+    // En la vista previa se calcula sin guardar nada
+    const cargarDesprendibles = async () => {
+      if (!modoPreview) return payrollService.getDesprendiblesNomina(nominaId);
+
+      const { data: procesos } = await payrollService.getProcesos(id);
+      await hidratarSeleccion(
+        procesos.find(p => String(p.procesoLiquiId) === String(nominaId))
+      );
+      const { empleadosSeleccionados, diasLaborados } = useNominaStore.getState();
+      return payrollService.previewNomina(nominaId, {
+        empleadosSeleccionados,
+        diasLaborados,
+      });
+    };
+
+    setErrorCarga('');
     Promise.all([
-      payrollService.getDesprendiblesNomina(nominaId),
+      cargarDesprendibles(),
       payrollService.getProcesos(id),
       axiosInstance.get(`/api/master/empresas/${id}`),
     ])
@@ -271,9 +289,25 @@ export default function ResultadoLiquidacionPage() {
         );
         setProceso(encontrado ?? null);
       })
-      .catch(() => {})
+      .catch((err) => setErrorCarga(
+        err?.response?.data?.mensaje ?? 'No se pudieron cargar los desprendibles.'
+      ))
       .finally(() => setCargando(false));
-  }, [nominaId, id]);
+  }, [nominaId, id, modoPreview]);
+
+  const handleVolverACorregir = async () => {
+    try {
+      // Desde CERRADO hay que volver a BORRADOR para poder editar
+      const { data: procesos } = await payrollService.getProcesos(id);
+      const actual = procesos.find(p => String(p.procesoLiquiId) === String(nominaId));
+      if (actual?.estadoProcNomina === 'CERRADO') {
+        await payrollService.cambiarEstado(nominaId, 'BORRADOR');
+      }
+      navigate(`/empresas/${id}/nominas/${nominaId}/desprendibles`, { replace: true });
+    } catch (err) {
+      setErrorCarga(err?.response?.data?.mensaje ?? 'No se pudo volver a borrador.');
+    }
+  };
 
   const calcularTotales = (desp) => ({
     totalDevengos:    desp.totalDevengado   ?? 0,
@@ -615,7 +649,9 @@ export default function ResultadoLiquidacionPage() {
           <FileText size={18} color="#0B662A" />
           <div>
             <h2 style={styles.titulo}>Desprendibles Nómina</h2>
-            <p style={styles.subtitulo}>Resultado de liquidación</p>
+            <p style={styles.subtitulo}>
+              {modoPreview ? 'Vista previa' : 'Resultado de liquidación'}
+            </p>
           </div>
         </div>
         <div style={styles.perfilBox}>
@@ -634,7 +670,15 @@ export default function ResultadoLiquidacionPage() {
           <p style={{ color: '#A3A3A3' }}>Cargando información...</p>
         ) : (
           <>
-            <p style={styles.exitoMsg}>¡Nómina liquidada exitosamente!</p>
+            {errorCarga ? (
+              <p role="alert" style={{ color: '#E53E3E', fontWeight: '700' }}>{errorCarga}</p>
+            ) : (
+              <p style={styles.exitoMsg}>
+                {modoPreview
+                  ? 'Vista previa: estos valores todavía no se han guardado'
+                  : '¡Nómina liquidada exitosamente!'}
+              </p>
+            )}
             <div style={styles.infoGrid}>
               <div style={styles.infoFila}>
                 <span style={styles.infoLabel}>Nombre Empresa:</span>
@@ -943,6 +987,15 @@ export default function ResultadoLiquidacionPage() {
         <button style={btnSecundario} onClick={() => navigate(`/empresas/${id}/nominas`)}>
           Volver al inicio
         </button>
+
+        {modoPreview ? (
+          <button
+            style={{ background: '#0B662A', border: 'none', borderRadius: '8px', padding: '10px 28px', fontSize: '14px', fontWeight: '700', fontFamily: 'Nunito, sans-serif', cursor: 'pointer', color: '#fff', pointerEvents: 'all' }}
+            onClick={handleVolverACorregir}
+          >
+            Volver a corregir
+          </button>
+        ) : (
         <div style={{ display: 'flex', gap: '12px', pointerEvents: 'all' }}>
           <button
             style={{ background: '#fff', border: '1px solid #0B662A', borderRadius: '8px', padding: '10px 28px', fontSize: '14px', fontWeight: '700', fontFamily: 'Nunito, sans-serif', cursor: 'pointer', color: '#0B662A' }}
@@ -969,6 +1022,7 @@ export default function ResultadoLiquidacionPage() {
             </button>
           )}
         </div>
+        )}
       </BarraAcciones>
 
 

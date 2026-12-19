@@ -51,6 +51,15 @@ const payrollService = {
   liquidarNomina: (procesoId, payload) =>
     axiosInstance.post(`${BASE}/liquidacion/nomina/${procesoId}`, payload),
 
+  previewNomina: (procesoId, payload) =>
+    axiosInstance.post(`${BASE}/liquidacion/nomina/${procesoId}/preview`, payload),
+
+  getEmpleadosProceso: (procesoId) =>
+    axiosInstance.get(`${BASE}/procesos/${procesoId}/empleados`),
+
+  guardarEmpleadosProceso: (procesoId, empleados) =>
+    axiosInstance.put(`${BASE}/procesos/${procesoId}/empleados`, { empleados }),
+
   getDesprendiblesNomina: (procesoId) =>
     axiosInstance.get(`${BASE}/desprendibles/nomina/${procesoId}`),
 

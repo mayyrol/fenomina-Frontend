@@ -7,6 +7,7 @@ import MensajeModal from '../../../../../components/MensajeModal';
 import payrollService from '../../../../../services/payrollService';
 import axiosInstance from '../../../../../api/axiosInstance'; 
 import { useNominaStore } from '../../../../../store/useNominaStore';
+import { persistirSeleccion } from '../../../../../services/empleadosProceso';
 
 function BarraAcciones({ children }) {
   return (
@@ -207,6 +208,10 @@ export default function GenerarReportePage() {
       // Guardar en el store para que las siguientes páginas los lean
       useNominaStore.getState().setProcesoActual(data);
       useNominaStore.getState().setEmpleadosSeleccionados(seleccionados);
+
+      useNominaStore.getState().setDiasLaborados({});
+      // Si falla, la pantalla de desprendibles lo vuelve a intentar
+      await persistirSeleccion(data.procesoLiquiId).catch(() => {});
 
       navigate(`/empresas/${id}/nominas/${data.procesoLiquiId}/desprendibles`);
     } catch (err) {

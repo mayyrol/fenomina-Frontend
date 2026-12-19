@@ -51,7 +51,7 @@ const PAGE_SIZE = 10;
 const OPCIONES_POR_ESTADO = {
   'Borrador':            ['Borrador', 'Cerrado', 'Anulado'],
   'Cerrado':             ['Cerrado', 'Borrador', 'Anulado'],
-  'Pendiente por pagar': ['Pendiente por pagar', 'Finalizado', 'Anulado'],
+  'Pendiente por pagar': ['Pendiente por pagar', 'Borrador', 'Finalizado', 'Anulado'],
   'Finalizado':              ['Finalizado', 'Anulado'],
   'Anulado':             ['Anulado'],
 };
@@ -154,6 +154,13 @@ export default function NominasPage() {
       setConfirmarEstado(true);
     }
   };
+
+  // Volver a BORRADOR desde PENDIENTE_PAGO descarta los resultados calculados
+  const esReapertura =
+    cambioEstado.nuevoEstado === 'BORRADOR' &&
+    periodos.find(p => p.procesoLiquiId === cambioEstado.periodoId)
+      ?.estadoProcNomina === 'PENDIENTE_PAGO';
+
 
   const handleConfirmarEstado = async () => {
     try {
@@ -441,8 +448,12 @@ export default function NominasPage() {
         visible={confirmarEstado}
         onCancelar={() => setConfirmarEstado(false)}
         onConfirmar={handleConfirmarEstado}
-        titulo="¿Deseas cambiar el estado del proceso?"
-        descripcion="Una vez confirmes, el estado del proceso será actualizado en los registros de información."
+        titulo={esReapertura
+          ? '¿Deseas reabrir este proceso para corregirlo?'
+          : '¿Deseas cambiar el estado del proceso?'}
+        descripcion={esReapertura
+          ? 'Se descartarán los resultados calculados y deberás cerrar y liquidar de nuevo. Las novedades se conservan.'
+          : 'Una vez confirmes, el estado del proceso será actualizado en los registros de información.'}
       />
 
       {/* Modal anular — confirmación especial */}

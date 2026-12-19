@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import ConfirmarCambiosModal from '../../../../../components/ConfirmarCambiosModal';
 import MensajeModal from '../../../../../components/MensajeModal';
+import { hidratarSeleccion, persistirSeleccion } from '../../../../../services/empleadosProceso';
 
 function BarraAcciones({ children, justificar = 'center', sinFlotante = false }) {
   return (
@@ -234,7 +235,7 @@ export default function NovedadesPage() {
       payrollService.getConceptosNovedades(),
       payrollService.getProcesos(id),
     ])
-      .then(([{ data: emps }, { data: conceptos }, { data: procesos }]) => {
+        .then(async ([{ data: emps }, { data: conceptos }, { data: procesos }]) => {
         const encontrado = emps.find(
           e => String(e.empleadoId) === String(empleadoId)
         );
@@ -300,6 +301,9 @@ export default function NovedadesPage() {
             p => String(p.procesoLiquiId) === String(nominaId)
         );
         setProcesoPeriodo(procesoEncontrado ?? null);
+
+        await hidratarSeleccion(procesoEncontrado);
+
 
         // Si viene con días pre-llenados desde el store
         const diasStore = useNominaStore.getState().diasLaborados[Number(empleadoId)];
@@ -515,7 +519,10 @@ export default function NovedadesPage() {
   const handleGuardar = async () => {
     setConfirmarGuardar(false);
     try {
-      const { procesoActual } = useNominaStore.getState();
+      if (!procesoPeriodo) {
+        throw new Error('No se pudo cargar el proceso de nómina. Recarga la página.');
+      }
+      const procesoActual = procesoPeriodo;
       const novedadesAGuardar = [];
 
       // Días laborados — se guardan en el store
@@ -764,7 +771,15 @@ export default function NovedadesPage() {
           }
       }
 
-      setModal('exito');
+      try {
+        await persistirSeleccion(nominaId);
+        setModal('exito');
+      } catch {
+        setMensajeError(
+          'Las novedades se guardaron, pero no los días laborados. Revísalos antes de cerrar.'
+        );
+        setModal('advertencia');
+      }
     } catch (err) {
       setMensajeError(err?.message ?? 'Ocurrió un error al guardar las novedades.');
       setModal('error');
@@ -1164,7 +1179,7 @@ export default function NovedadesPage() {
         onClose={() => {
           setModal(null);
           setMensajeError('');
-          if (modal === 'exito') navigate(-1);
+          if (modal === 'exito' || modal === 'advertencia') navigate(-1);
         }}
       />
     </div>

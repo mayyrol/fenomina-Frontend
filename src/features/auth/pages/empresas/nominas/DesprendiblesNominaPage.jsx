@@ -13,6 +13,7 @@ import ConfirmarCambiosModal from '../../../../../components/ConfirmarCambiosMod
 import MensajeModal from '../../../../../components/MensajeModal';
 import PermanentesEmpleado from '../../../../../components/PermanentesEmpleado';
 import * as XLSX from 'xlsx';
+import { hidratarSeleccion, persistirSeleccion } from '../../../../../services/empleadosProceso';
 
 function BarraAcciones({ children }) {
   return (
@@ -99,12 +100,14 @@ export default function DesprendiblesNominaPage() {
         payrollService.getEmpleadosActivos(id),
         axiosInstance.get(`/api/master/empresas/${id}`),
       ])
-        .then(([{ data: procesos }, { data: emps }, { data: emp }]) => {
+          .then(async ([{ data: procesos }, { data: emps }, { data: emp }]) => {
           procesoEncontrado = procesos.find(    
             p => String(p.procesoLiquiId) === String(nominaId)
           );
           setProceso(procesoEncontrado ?? null);
           setEmpresa(emp);
+
+          await hidratarSeleccion(procesoEncontrado);
 
           const seleccionados = useNominaStore.getState().empleadosSeleccionados;
           empleadosMostrar = emps.filter(e =>   
@@ -160,6 +163,12 @@ export default function DesprendiblesNominaPage() {
                     useNominaStore.getState().setDiasEmpleado(e.empleadoId, diasCalculados);
                 }
             });
+            if (procesoEncontrado?.estadoProcNomina === 'BORRADOR') {
+                return persistirSeleccion(nominaId).catch(() => {
+                    setMensajeError('No se pudo guardar la selección de empleados del proceso.');
+                    setModal('error');
+                });
+            }
         })
         .catch(() => {})
         .finally(() => setCargando(false));
@@ -448,6 +457,15 @@ export default function DesprendiblesNominaPage() {
       {/* Acciones */}
 
       <BarraAcciones>
+        {proceso?.estadoProcNomina === 'BORRADOR' && (
+          <button
+            style={{ ...styles.btnAnular, color: '#0B662A', border: '1px solid #0B662A' }}
+            onClick={() => navigate(`/empresas/${id}/nominas/${nominaId}/previsualizar`)}
+            disabled={cargando || empleados.length === 0}
+          >
+            Previsualizar
+          </button>
+        )}
         <button
           style={{ ...styles.btnCerrar, background: hoverCerrar ? 'linear-gradient(135deg, #0B662A, #1a9e45)' : '#0B662A', transition: 'background 0.3s ease' }}
           onMouseEnter={() => setHoverCerrar(true)}

@@ -7,6 +7,7 @@ import ConfirmarCambiosModal from '../../../../../components/ConfirmarCambiosMod
 import MensajeModal from '../../../../../components/MensajeModal';
 import payrollService from '../../../../../services/payrollService';
 import { useNominaStore } from '../../../../../store/useNominaStore';
+import { hidratarSeleccion } from '../../../../../services/empleadosProceso';
 
 export default function LiquidarNominaPage() {
   const navigate             = useNavigate();
@@ -30,8 +31,9 @@ export default function LiquidarNominaPage() {
     if (!nominaId) return;
     setCargando(true);
     payrollService.getProcesos(id)
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         const encontrado = data.find(p => String(p.procesoLiquiId) === String(nominaId));
+        await hidratarSeleccion(encontrado);
         setProceso(encontrado ?? null);
       })
       .catch(() => setProceso(null))
@@ -110,8 +112,16 @@ export default function LiquidarNominaPage() {
           onMouseEnter={() => setHoverLiquidar(true)}
           onMouseLeave={() => setHoverLiquidar(false)}
           onClick={() => setConfirmarLiquidar(true)}
+          disabled={cargando || !proceso}
         >
           Calcular y Liquidar
+        </button>
+        <button
+          style={{ ...styles.btnCancelar, background: '#fff' }}
+          onClick={() => navigate(`/empresas/${id}/nominas/${nominaId}/previsualizar`)}
+          disabled={cargando || !proceso}
+        >
+          Previsualizar
         </button>
         <button
           style={{
