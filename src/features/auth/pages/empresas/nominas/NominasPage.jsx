@@ -112,7 +112,7 @@ export default function NominasPage() {
   const [tab, setTab]                           = useVistaPersistente('tab', 'Borrador');
   const verObservaciones =
     ROLES_VEN_OBSERVACIONES.includes(rol) &&
-    ['Pendiente por pagar', 'Finalizado'].includes(tab);
+    ['Borrador', 'Cerrado', 'Pendiente por pagar', 'Finalizado'].includes(tab);
   const [busqueda, setBusqueda]                 = useVistaPersistente('busqueda', '');
   const [pagina, setPagina]                     = useVistaPersistente('pagina', 0);
   const { procesos, cargando, error, recargar } = useNominas(id);
@@ -384,13 +384,19 @@ export default function NominasPage() {
                               </button>
                             </>
                           )}
-                          {!esAuditor && p.estadoProcNomina === 'CERRADO' && (
+                          {p.estadoProcNomina === 'CERRADO' && (
                             <button
                               style={styles.iconBtn}
-                              title="Liquidar"
-                              onClick={() => navigate(`/empresas/${id}/nominas/${p.procesoLiquiId}/liquidar`)}
+                              title={esAuditor ? 'Ver vista previa' : 'Liquidar'}
+                              onClick={() => navigate(
+                                esAuditor
+                                  ? `/empresas/${id}/nominas/${p.procesoLiquiId}/previsualizar`
+                                  : `/empresas/${id}/nominas/${p.procesoLiquiId}/liquidar`
+                              )}
                             >
-                              <Upload size={16} color="#0B662A" />
+                              {esAuditor
+                                ? <Eye size={16} color="#0B662A" />
+                                : <Upload size={16} color="#0B662A" />}
                             </button>
                           )}
                           {['PENDIENTE_PAGO', 'PAGADO'].includes(p.estadoProcNomina) && (

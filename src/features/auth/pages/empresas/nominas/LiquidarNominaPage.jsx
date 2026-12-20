@@ -1,6 +1,6 @@
 import AvatarUsuario from '../../../../../components/AvatarUsuario';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Navigate } from 'react-router-dom';
 import { useAuthStore } from '../../../../../store/authStore';
 import { FileText, ChevronLeft } from 'lucide-react';
 import ConfirmarCambiosModal from '../../../../../components/ConfirmarCambiosModal';
@@ -8,11 +8,13 @@ import MensajeModal from '../../../../../components/MensajeModal';
 import payrollService from '../../../../../services/payrollService';
 import { useNominaStore } from '../../../../../store/useNominaStore';
 import { hidratarSeleccion } from '../../../../../services/empleadosProceso';
+import ObservacionProcesoCell from '../../../../../components/ObservacionProcesoCell';
 
 export default function LiquidarNominaPage() {
   const navigate             = useNavigate();
   const { id, nominaId }     = useParams();
   const { usuario }          = useAuthStore();
+  const esAuditor = usuario?.rolUsuario === 'AUDITOR';
 
   const [mensajeError, setMensajeError] = useState('');
 
@@ -28,7 +30,7 @@ export default function LiquidarNominaPage() {
   const [cargando, setCargando] = useState(false);
 
   useEffect(() => {
-    if (!nominaId) return;
+    if (!nominaId || esAuditor) return;
     setCargando(true);
     payrollService.getProcesos(id)
       .then(async ({ data }) => {
@@ -39,6 +41,12 @@ export default function LiquidarNominaPage() {
       .catch(() => setProceso(null))
       .finally(() => setCargando(false));
   }, [nominaId, id]);
+
+  // El auditor solo puede previsualizar, no liquidar
+  if (esAuditor) {
+    return <Navigate to={`/empresas/${id}/nominas/${nominaId}/previsualizar`} replace />;
+  }
+
 
   return (
     <div style={styles.container}>
@@ -100,6 +108,22 @@ export default function LiquidarNominaPage() {
 
         <hr style={styles.divider} />
       </div>
+
+      {proceso?.comentarioAuditoria && !proceso?.comentarioCheckAt && (
+        <div
+          role="alert"
+          style={{ backgroundColor: '#FEF3C7', color: '#92400E', border: '1px solid #FCD34D', borderRadius: '8px', padding: '12px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}
+        >
+          <span>
+            Este proceso tiene una observación pendiente de revisión. Puedes liquidar de todas formas.
+          </span>
+          <ObservacionProcesoCell
+            proceso={proceso}
+            rol={usuario?.rolUsuario}
+            onActualizado={(a) => setProceso((prev) => ({ ...prev, ...a }))}
+          />
+        </div>
+      )}
 
       {/* Botones */}
       <div style={styles.botonesRow}>

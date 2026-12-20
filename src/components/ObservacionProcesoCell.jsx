@@ -16,7 +16,8 @@ export default function ObservacionProcesoCell({ proceso, rol, onActualizado }) 
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
   const [mensaje, setMensaje]               = useState(null); // { tipo, texto }
 
-  const puedeComentar = ROLES_COMENTAN.includes(rol);
+  const enBorrador    = proceso.estadoProcNomina === 'BORRADOR';
+  const puedeComentar = ROLES_COMENTAN.includes(rol) && !enBorrador;
   const puedeRevisar  = ROLES_REVISAN.includes(rol);
   const tiene         = !!proceso.comentarioAuditoria;
   const revisado      = tiene && !!proceso.comentarioCheckAt;
@@ -61,6 +62,10 @@ export default function ObservacionProcesoCell({ proceso, rol, onActualizado }) 
 
   const textoSinCambios = texto.trim() === (proceso.comentarioAuditoria ?? '');
   const guardarDeshabilitado = guardando || texto.trim() === '' || textoSinCambios;
+
+  // En Borrador solo tiene sentido mostrarla si ya hay una observación
+  if (enBorrador && !tiene) return null;
+
 
   return (
     <>

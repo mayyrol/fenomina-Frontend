@@ -11,6 +11,8 @@ import { useImagenAutenticada } from '../../..//hooks/useImagenAutenticada';
 import { exportarExcel } from '../../../../../utils/exportExcel';
 import { useNominaStore } from '../../../../../store/useNominaStore';
 import { hidratarSeleccion } from '../../../../../services/empleadosProceso';
+import ObservacionProcesoCell from '../../../../../components/ObservacionProcesoCell';
+import { ROLES_VEN_OBSERVACIONES } from '../../../../../utils/rolesObservaciones';
 
 function BarraAcciones({ children, justificar = 'center' }) {
   return (
@@ -198,6 +200,7 @@ export default function ResultadoLiquidacionPage({ modoPreview = false }) {
   const navigate         = useNavigate();
   const { id, nominaId } = useParams();
   const { usuario }      = useAuthStore();
+    const esAuditor = usuario?.rolUsuario === 'AUDITOR';
 
   const nombre = `${usuario?.nombresUsuario ?? ''} ${usuario?.apellidosUsuario ?? ''}`.trim();
   const cargo  = usuario?.cargoUsuario ?? '';
@@ -261,7 +264,11 @@ export default function ResultadoLiquidacionPage({ modoPreview = false }) {
     const cargarDesprendibles = async () => {
       if (!modoPreview) return payrollService.getDesprendiblesNomina(nominaId);
 
+      // El auditor no envía datos: el back usa los empleados y días guardados
+      if (esAuditor) return payrollService.getPreviewNominaCerrada(nominaId);
+
       const { data: procesos } = await payrollService.getProcesos(id);
+
       await hidratarSeleccion(
         procesos.find(p => String(p.procesoLiquiId) === String(nominaId))
       );
@@ -293,7 +300,7 @@ export default function ResultadoLiquidacionPage({ modoPreview = false }) {
         err?.response?.data?.mensaje ?? 'No se pudieron cargar los desprendibles.'
       ))
       .finally(() => setCargando(false));
-  }, [nominaId, id, modoPreview]);
+  }, [nominaId, id, modoPreview, esAuditor]);
 
   const handleVolverACorregir = async () => {
     try {
@@ -706,6 +713,16 @@ export default function ResultadoLiquidacionPage({ modoPreview = false }) {
                   {proceso?.estadoProcNomina ?? ''}
                 </span>
               </div>
+              {modoPreview && proceso && ROLES_VEN_OBSERVACIONES.includes(usuario?.rolUsuario) && (
+                <div style={styles.infoFila}>
+                  <span style={styles.infoLabel}>Observaciones:</span>
+                  <ObservacionProcesoCell
+                    proceso={proceso}
+                    rol={usuario?.rolUsuario}
+                    onActualizado={(a) => setProceso((prev) => ({ ...prev, ...a }))}
+                  />
+                </div>
+              )}
             </div>
             <hr style={styles.divider} />
           </>
@@ -989,12 +1006,14 @@ export default function ResultadoLiquidacionPage({ modoPreview = false }) {
         </button>
 
         {modoPreview ? (
-          <button
-            style={{ background: '#0B662A', border: 'none', borderRadius: '8px', padding: '10px 28px', fontSize: '14px', fontWeight: '700', fontFamily: 'Nunito, sans-serif', cursor: 'pointer', color: '#fff', pointerEvents: 'all' }}
-            onClick={handleVolverACorregir}
-          >
-            Volver a corregir
-          </button>
+          !esAuditor && (
+            <button
+              style={{ background: '#0B662A', border: 'none', borderRadius: '8px', padding: '10px 28px', fontSize: '14px', fontWeight: '700', fontFamily: 'Nunito, sans-serif', cursor: 'pointer', color: '#fff', pointerEvents: 'all' }}
+              onClick={handleVolverACorregir}
+            >
+              Volver a corregir
+            </button>
+          )
         ) : (
         <div style={{ display: 'flex', gap: '12px', pointerEvents: 'all' }}>
           <button
